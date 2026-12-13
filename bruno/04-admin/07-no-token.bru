@@ -1,0 +1,21 @@
+meta {
+  name: Admin route without token (401)
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/admin/customers
+  body: none
+  auth: none
+}
+
+tests {
+  test('rejects anonymous access', function () {
+    expect(res.status).to.equal(401);
+  });
+}
+
+docs {
+  ทุก route /admin ต้องมี access token — ไม่มี token = 401
+}

@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b3b33" />
+    <meta name="color-scheme" content="light" />
+    <title>คิวพร้อม · จองคิวออนไลน์</title>
+    <meta
+      name="description"
+      content="จองคิวร้านตัดผมและสปาแบบออนไลน์ เลือกบริการ ช่าง และเวลาที่ว่างได้ทันที"
+    />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📅</text></svg>" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="คิวพร้อม หน้าแรก">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+        </span>
+        <span class="brand-text">คิวพร้อม<small>Queue &amp; Book</small></span>
+      </a>
+
+      <nav class="main-nav" aria-label="เมนูหลัก">
+        <button class="nav-link is-active" data-view="book">จองคิว</button>
+        <button class="nav-link" data-view="mine">การจองของฉัน</button>
+        <button class="nav-link" data-view="admin" id="navAdmin" hidden>หลังบ้าน</button>
+      </nav>
+
+      <div class="account" id="authSlot">
+        <button class="btn btn-ghost" id="loginBtn">เข้าสู่ระบบ</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <!-- ── Customer: book ─────────────────────────────────────────── -->
+      <section id="view-book" class="view">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">จองง่าย ไม่ต้องรอสาย</p>
+            <h1>เลือกเวลา ที่ใช่<br />ในไม่กี่คลิก</h1>
+            <p class="lede">
+              ดูช่องเวลาว่างจริงของช่างแต่ละคน จองเสร็จได้ทันที
+              แล้วกลับมาเช็กหรือยกเลิกได้ทุกเมื่อ
+            </p>
+            <ul class="hero-points">
+              <li>ยืนยันเวลาทันที ไม่ต้องรอตอบกลับ</li>
+              <li>กันคิวซ้ำอัตโนมัติ</li>
+              <li>เตือนความจำก่อนถึงนัด</li>
+            </ul>
+          </div>
+          <div class="hero-card" aria-hidden="true">
+            <div class="hero-chip">ว่างวันนี้</div>
+            <div class="hero-time">10:15</div>
+            <div class="hero-dots"><i></i><i></i><i class="on"></i><i></i></div>
+            <div class="hero-meta">ตัดผมชาย · ช่างหนึ่ง</div>
+          </div>
+        </div>
+
+        <div class="steps" aria-hidden="true">
+          <div class="step is-current" data-step="1"><span>1</span>บริการ</div>
+          <div class="step" data-step="2"><span>2</span>ช่าง</div>
+          <div class="step" data-step="3"><span>3</span>วันและเวลา</div>
+          <div class="step" data-step="4"><span>4</span>ยืนยัน</div>
+        </div>
+
+        <div class="booking-grid">
+          <div class="booking-main">
+            <section class="panel" id="stepService">
+              <div class="panel-head">
+                <h2><span class="num">1</span> เลือกบริการ</h2>
+                <p>ราคาและระยะเวลาตามจริง</p>
+              </div>
+              <div class="cards" id="serviceList" role="radiogroup" aria-label="บริการ"></div>
+            </section>
+
+            <section class="panel" id="stepResource" hidden>
+              <div class="panel-head">
+                <h2><span class="num">2</span> เลือกช่าง</h2>
+                <p>ช่างแต่ละคนมีตารางเวลาของตัวเอง</p>
+              </div>
+              <div class="chips" id="resourceList" role="radiogroup" aria-label="ช่าง"></div>
+            </section>
+
+            <section class="panel" id="stepTime" hidden>
+              <div class="panel-head">
+                <h2><span class="num">3</span> เลือกวันและเวลา</h2>
+                <p id="slotHint">เลือกวันก่อน แล้วระบบจะแสดงเวลาที่ว่าง</p>
+              </div>
+              <div class="date-strip" id="dateStrip" role="list"></div>
+              <div class="slot-wrap">
+                <div class="slot-grid" id="slotGrid"></div>
+              </div>
+            </section>
+
+            <section class="panel" id="stepConfirm" hidden>
+              <div class="panel-head">
+                <h2><span class="num">4</span> ตรวจสอบและยืนยัน</h2>
+                <p>รายละเอียดนัดหมายของคุณ</p>
+              </div>
+              <div class="summary" id="summary"></div>
+              <div class="notice" id="loginNotice" hidden>
+                ต้องเข้าสู่ระบบก่อนจึงจะยืนยันการจองได้
+                <button class="btn btn-small btn-primary" id="summaryLogin">เข้าสู่ระบบ / สมัคร</button>
+              </div>
+              <button class="btn btn-primary btn-lg" id="confirmBtn" disabled>
+                ยืนยันการจอง
+              </button>
+            </section>
+          </div>
+
+          <aside class="booking-aside">
+            <div class="aside-card" id="asideCard">
+              <h3>สรุปการจอง</h3>
+              <p class="muted" id="asideEmpty">ยังไม่ได้เลือกบริการ</p>
+              <dl class="aside-list" id="asideList" hidden>
+                <div><dt>บริการ</dt><dd id="asideService">—</dd></div>
+                <div><dt>ช่าง</dt><dd id="asideResource">—</dd></div>
+                <div><dt>วันเวลา</dt><dd id="asideTime">—</dd></div>
+                <div><dt>ราคา</dt><dd id="asidePrice">—</dd></div>
+              </dl>
+            </div>
+            <div class="aside-card tip">
+              <h3>ยกเลิกฟรี</h3>
+              <p class="muted">ยกเลิกได้ล่วงหน้าอย่างน้อย 2 ชั่วโมงก่อนเวลานัด</p>
+            </div>
+          </aside>
+        </div>
+
+        <div class="success-card" id="bookSuccess" hidden>
+          <div class="success-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>
+          </div>
+          <h2>จองสำเร็จแล้ว!</h2>
+          <p id="successText" class="muted"></p>
+          <div class="success-actions">
+            <button class="btn btn-primary" data-view="mine">ดูการจองของฉัน</button>
+            <button class="btn btn-ghost" id="bookAgain">จองอีกครั้ง</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Customer: my bookings ─────────────────────────────────── -->
+      <section id="view-mine" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">สำหรับลูกค้า</p>
+            <h1>การจองของฉัน</h1>
+          </div>
+          <button class="btn btn-primary" data-view="book">+ จองคิวใหม่</button>
+        </div>
+        <div id="mineList" class="stack"></div>
+      </section>
+
+      <!-- ── Admin ─────────────────────────────────────────────────── -->
+      <section id="view-admin" class="view" hidden>
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">สำหรับผู้ดูแล</p>
+            <h1>หลังบ้าน</h1>
+          </div>
+          <div class="admin-day">
+            <label for="adminDate">วันที่</label>
+            <input type="date" id="adminDate" />
+          </div>
+        </div>
+
+        <div class="subtabs" id="adminTabs" role="tablist">
+          <button class="subtab is-active" data-panel="day" role="tab">ตารางนัด</button>
+          <button class="subtab" data-panel="services" role="tab">บริการ</button>
+          <button class="subtab" data-panel="staff" role="tab">ช่างและตารางงาน</button>
+          <button class="subtab" data-panel="closures" role="tab">วันหยุดร้าน</button>
+          <button class="subtab" data-panel="reminders" role="tab">การแจ้งเตือน</button>
+          <button class="subtab" data-panel="customers" role="tab">ลูกค้า</button>
+          <button class="subtab" data-panel="audit" role="tab">ประวัติการทำงาน</button>
+        </div>
+
+        <div class="admin-panel" id="panel-day">
+          <div class="stat-row" id="dayStats"></div>
+          <div id="adminBookings" class="stack"></div>
+        </div>
+
+        <div class="admin-panel" id="panel-services" hidden>
+          <div class="split">
+            <div class="stack" id="serviceAdminList"></div>
+            <form class="card form" id="serviceForm">
+              <h3>เพิ่มบริการ</h3>
+              <label>ชื่อบริการ<input name="name" required maxlength="120" placeholder="เช่น ตัดผมชาย" /></label>
+              <label>ระยะเวลา (นาที)<input name="durationMinutes" type="number" min="15" step="15" value="30" required /></label>
+              <label>ราคา (บาท)<input name="price" type="number" min="0" step="1" value="300" required /></label>
+              <button class="btn btn-primary" type="submit">เพิ่มบริการ</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="admin-panel" id="panel-staff" hidden>
+          <div class="split">
+            <div class="stack" id="staffList"></div>
+            <form class="card form" id="resourceForm">
+              <h3>เพิ่มช่าง / ห้อง</h3>
+              <label>ชื่อ<input name="name" required maxlength="120" placeholder="เช่น ช่างสาม" /></label>
+              <button class="btn btn-primary" type="submit">เพิ่ม</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="admin-panel" id="panel-closures" hidden>
+          <div class="split">
+            <div class="stack" id="closureList"></div>
+            <form class="card form" id="closureForm">
+              <h3>ปิดร้านทั้งวัน</h3>
+              <label>วันที่<input name="day" type="date" required /></label>
+              <label>เหตุผล (ไม่บังคับ)<input name="reason" maxlength="200" placeholder="เช่น วันหยุดนักขัตฤกษ์" /></label>
+              <button class="btn btn-primary" type="submit">เพิ่มวันหยุด</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="admin-panel" id="panel-reminders" hidden>
+          <p class="muted">คิวแจ้งเตือนที่จะส่งใน 7 วันข้างหน้า (ส่งอีเมลเมื่อถึงเวลา)</p>
+          <div class="stack" id="reminderList"></div>
+        </div>
+
+        <div class="admin-panel" id="panel-customers" hidden>
+          <div class="panel-head">
+            <h2>ลูกค้าและประวัติการจอง</h2>
+            <p class="muted">ค้นหาชื่อหรืออีเมล แล้วเลือกเพื่อดูประวัติทั้งหมด</p>
+          </div>
+
+          <div class="audit-toolbar">
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input id="customerSearch" type="search" maxlength="120" placeholder="ค้นหาชื่อหรืออีเมลลูกค้า…" aria-label="ค้นหาลูกค้า" />
+            </label>
+            <button class="btn btn-ghost btn-small" id="customerRefresh" type="button">รีเฟรช</button>
+          </div>
+
+          <div class="customer-split">
+            <div class="customer-list" id="customerList">
+              <div class="empty-state">กำลังโหลดรายชื่อลูกค้า…</div>
+            </div>
+            <aside class="customer-detail" id="customerDetail" hidden aria-live="polite"></aside>
+          </div>
+
+          <div class="audit-more">
+            <button class="btn btn-ghost" id="customerMore" type="button" hidden>โหลดเพิ่ม</button>
+          </div>
+        </div>
+
+        <div class="admin-panel" id="panel-audit" hidden>
+          <div class="audit-hero card">
+            <div>
+              <p class="eyebrow">ตรวจย้อนหลังได้ทุกคลิก</p>
+              <h2>ประวัติการทำงาน</h2>
+              <p class="muted">
+                บันทึกทุกการกระทำลงฐานข้อมูล SQL — ใครทำ อะไร เมื่อไร จากอุปกรณ์ไหน
+              </p>
+            </div>
+            <div class="audit-totals" id="auditStats"></div>
+          </div>
+
+          <div class="audit-toolbar">
+            <label class="search-box">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input id="auditSearch" type="search" maxlength="120" placeholder="ค้นหาเหตุการณ์ ผู้ใช้ หรือการกระทำ…" />
+            </label>
+            <select id="auditAction" aria-label="กรองตามการกระทำ"></select>
+            <button class="btn btn-ghost btn-small" id="auditRefresh" type="button">รีเฟรช</button>
+          </div>
+
+          <div class="action-chips" id="auditActionChips"></div>
+          <div class="timeline" id="auditList"></div>
+          <div class="audit-more">
+            <button class="btn btn-ghost" id="auditMore" type="button" hidden>โหลดเพิ่ม</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Login / register modal -->
+    <dialog id="authModal" class="modal">
+      <form class="modal-card" id="authForm">
+        <button type="button" class="modal-close" id="authClose" aria-label="ปิด">×</button>
+        <h2 id="authTitle">เข้าสู่ระบบ</h2>
+        <p class="muted" id="authSubtitle">ใช้บัญชีเดิมเพื่อดูและจัดการคิวของคุณ</p>
+        <label id="nameField" hidden>ชื่อที่ใช้แสดง<input name="name" autocomplete="name" /></label>
+        <label>อีเมล<input name="email" type="email" required autocomplete="email" /></label>
+        <label>รหัสผ่าน<input name="password" type="password" required minlength="8" autocomplete="current-password" /></label>
+        <p class="form-hint">อย่างน้อย 8 ตัวอักษร ต้องมีตัวอักษรและตัวเลข</p>
+        <p class="form-error" id="authError" role="alert"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="authSubmit">เข้าสู่ระบบ</button>
+        <p class="center muted" id="authSwitchText">
+          ยังไม่มีบัญชี?
+          <button type="button" class="link" id="authSwitch">สมัครสมาชิก</button>
+        </p>
+      </form>
+    </dialog>
+
+    <dialog id="passwordModal" class="modal">
+      <form class="modal-card" id="passwordForm">
+        <button type="button" class="modal-close" id="passwordClose" aria-label="ปิด">×</button>
+        <h2>เปลี่ยนรหัสผ่าน</h2>
+        <p class="muted">เพื่อความปลอดภัย อุปกรณ์อื่นทั้งหมดจะถูกออกจากระบบทันที</p>
+        <label>รหัสผ่านปัจจุบัน<input name="currentPassword" type="password" required autocomplete="current-password" /></label>
+        <label>รหัสผ่านใหม่<input name="newPassword" type="password" required minlength="8" autocomplete="new-password" /></label>
+        <label>ยืนยันรหัสผ่านใหม่<input name="confirmPassword" type="password" required minlength="8" autocomplete="new-password" /></label>
+        <p class="form-hint">อย่างน้อย 8 ตัวอักษร ต้องมีตัวอักษรและตัวเลข</p>
+        <p class="form-error" id="passwordError" role="alert"></p>
+        <button class="btn btn-primary btn-block" type="submit" id="passwordSubmit">บันทึกรหัสผ่านใหม่</button>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+    <footer class="site-footer">
+      <span>คิวพร้อม · ระบบจองคิวออนไลน์</span>
+      <span class="muted">เวลาแสดงตามเขตเวลา <span id="footerTz">Asia/Bangkok</span></span>
+    </footer>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

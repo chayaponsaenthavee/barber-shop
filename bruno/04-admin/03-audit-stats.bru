@@ -1,0 +1,29 @@
+meta {
+  name: Audit stats
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/audit-logs/stats
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('aggregates totals in SQLite', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.total).to.be.greaterThan(0);
+    expect(res.body.byAction).to.be.an('array');
+  });
+}
+
+docs {
+  สถิติภาพรวมของ audit log: ยอดทั้งหมด, วันนี้, และจำนวนแยกตาม action
+  คำนวณด้วย GROUP BY ในฐานข้อมูล ไม่ได้ดึงทุกแถวมาใน Node
+}

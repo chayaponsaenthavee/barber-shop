@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, tests and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run build
+
+  # Runs the Bruno collection against a real server and a throwaway database,
+  # so the .bru files in the repo cannot drift from the API.
+  api:
+    name: Bruno API collection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Create a throwaway .env
+        run: |
+          cp .env.example .env
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=ci-only-secret-that-is-at-least-32-bytes-long|" .env
+          sed -i "s|^DATABASE_URL=.*|DATABASE_URL=file:./data/ci.db|" .env
+
+      - run: npm run build
+      - run: npm run db:seed
+
+      - name: Start the app
+        run: |
+          nohup node dist/main > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health
+
+      - name: Run Bruno
+        run: npm run test:api
+
+      - name: Show server log on failure
+        if: failure()
+        run: cat server.log

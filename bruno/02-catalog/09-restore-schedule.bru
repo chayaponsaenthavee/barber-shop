@@ -1,0 +1,35 @@
+meta {
+  name: Restore business-hours schedule
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/resources/{{resourceId}}/schedule
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "followBusinessHours": true,
+    "weekly": []
+  }
+}
+
+tests {
+  test('goes back to the store opening hours', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.followBusinessHours).to.equal(true);
+  });
+}
+
+docs {
+  คืนตารางงานของช่างให้ใช้เวลาเปิด-ปิดร้าน (ค่าเริ่มต้นจาก seed)
+}

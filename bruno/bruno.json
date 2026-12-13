@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "cm-nest-demo booking API",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}

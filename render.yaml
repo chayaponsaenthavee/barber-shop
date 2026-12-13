@@ -1,0 +1,28 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# The disk needs a paid instance type. On the free plan, delete the `disk`
+# block and point DATABASE_URL at Turso instead (see docs/DEPLOY.md).
+services:
+  - type: web
+    name: cm-nest-demo
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        value: file:./data/app.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BUSINESS_TIMEZONE
+        value: Asia/Bangkok
+      - key: BUSINESS_OPEN
+        value: "09:00"
+      - key: BUSINESS_CLOSE
+        value: "18:00"
+    disk:
+      name: data
+      mountPath: /app/data
+      sizeGB: 1

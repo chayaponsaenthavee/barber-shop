@@ -1,0 +1,37 @@
+meta {
+  name: Customer history
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/admin/customers/{{customerId}}
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('includes every booking and the customer activity', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.customer.id).to.equal(Number(bru.getVar('customerId')));
+    expect(res.body.bookings.length).to.be.greaterThan(0);
+    expect(res.body.activity.length).to.be.greaterThan(0);
+    const actions = res.body.activity.map((item) => item.action);
+    expect(actions).to.include('booking.create');
+    expect(actions).to.include('booking.cancel');
+    const allCustomer = res.body.activity.every(
+      (item) => item.actor.id === Number(bru.getVar('customerId')),
+    );
+    expect(allCustomer).to.equal(true);
+  });
+}
+
+docs {
+  โปรไฟล์ลูกค้าคนหนึ่ง: การจองทุกสถานะ + กิจกรรม 50 รายการล่าสุดของคนนั้น
+  ใช้ customerId ที่ได้จาก auth ตอนต้นคอลเลกชัน
+}

@@ -1,0 +1,43 @@
+meta {
+  name: Create booking
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{customerAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "serviceId": {{serviceId}},
+    "resourceId": {{resourceId}},
+    "startAt": "{{slotStart}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar('bookingId', res.body.id);
+}
+
+tests {
+  test('books the first free slot', function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.status).to.equal('confirmed');
+    expect(res.body.service.id).to.equal(Number(bru.getVar('serviceId')));
+  });
+}
+
+docs {
+  จองคิว (ต้องล็อกอิน) — startAt ต้องเป็นช่องที่ว่างจริงและอยู่ในเวลาเปิดร้าน
+  ถ้าชนกันจะได้ 409 จาก unique index ระดับฐานข้อมูล (ไม่ใช่แค่เช็กในโค้ด)
+  request นี้เก็บ bookingId ไว้ให้ request ถัดไป
+}

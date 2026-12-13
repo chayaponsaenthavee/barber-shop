@@ -1,0 +1,99 @@
+[
+  {
+    "iterationIndex": 0,
+    "results": [
+      {
+        "test": {
+          "filename": "01-auth\\03-sign-in-admin.bru"
+        },
+        "request": {
+          "method": "POST",
+          "url": "http://localhost:3000/auth/sign-in",
+          "headers": {
+            "User-Agent": "bruno-runtime/4.4.0",
+            "Content-Length": "52",
+            "Accept-Encoding": "gzip, compress, deflate, br",
+            "Host": "localhost:3000",
+            "Connection": "keep-alive",
+            "content-type": "application/json",
+            "accept": "application/json"
+          },
+          "data": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"\"\n}"
+        },
+        "response": {
+          "status": 400,
+          "statusText": "Bad Request",
+          "headers": {
+            "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "no-referrer",
+            "cross-origin-opener-policy": "same-origin",
+            "cross-origin-resource-policy": "same-origin",
+            "permissions-policy": "camera=(), microphone=(), geolocation=()",
+            "cache-control": "no-store",
+            "x-ratelimit-limit": "10",
+            "x-ratelimit-remaining": "4",
+            "x-ratelimit-reset": "32",
+            "content-type": "application/json; charset=utf-8",
+            "content-length": "114",
+            "etag": "W/\"72-boo9+OqHUJfV0oFYhWnNrtWoP14\"",
+            "date": "Sun, 13 Dec 2026 04:45:10 GMT",
+            "connection": "keep-alive",
+            "keep-alive": "timeout=5"
+          },
+          "data": {
+            "message": [
+              "password: Too small: expected string to have >=1 characters"
+            ],
+            "error": "Bad Request",
+            "statusCode": 400
+          },
+          "url": "http://localhost/auth/sign-in",
+          "responseTime": 16,
+          "duration": 16,
+          "size": 114
+        },
+        "error": null,
+        "status": "pass",
+        "assertionResults": [],
+        "testResults": [
+          {
+            "description": "signs in the seeded admin",
+            "status": "fail",
+            "error": "expected 400 to equal 200",
+            "uid": "CZxBBtJUqfNeMy03mJymO"
+          }
+        ],
+        "preRequestTestResults": [],
+        "postResponseTestResults": [],
+        "shouldStopRunnerExecution": false,
+        "runDuration": 0.2483777,
+        "name": "Sign in admin",
+        "suitename": "C:\\Project-nestjs\\bruno\\01-auth\\03-sign-in-admin",
+        "path": "01-auth\\03-sign-in-admin",
+        "iterationIndex": 0
+      }
+    ],
+    "summary": {
+      "totalRequests": 1,
+      "passedRequests": 0,
+      "failedRequests": 1,
+      "errorRequests": 0,
+      "skippedRequests": 0,
+      "skippedByBail": 0,
+      "totalAssertions": 0,
+      "passedAssertions": 0,
+      "failedAssertions": 0,
+      "totalTests": 1,
+      "passedTests": 0,
+      "failedTests": 1,
+      "totalPreRequestTests": 0,
+      "passedPreRequestTests": 0,
+      "failedPreRequestTests": 0,
+      "totalPostResponseTests": 0,
+      "passedPostResponseTests": 0,
+      "failedPostResponseTests": 0
+    }
+  }
+]

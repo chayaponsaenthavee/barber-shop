@@ -1,0 +1,43 @@
+meta {
+  name: Close the store for a day
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseUrl}}/admin/closures
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+script:pre-request {
+  const dayKey = (offset) =>
+    new Date(Date.now() + offset * 86400000 + 7 * 3600000)
+      .toISOString()
+      .slice(0, 10);
+  bru.setVar('day3', dayKey(3));
+}
+
+body:json {
+  {
+    "day": "{{day3}}",
+    "reason": "Bruno test closure"
+  }
+}
+
+tests {
+  test('closes the store (204, no body)', function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  ปิดร้านทั้งวัน (admin) — ลูกค้าจองวันนั้นไม่ได้ และ availability จะบอกเหตุผล
+  Request ถัดไปเปิดร้านคืน
+}

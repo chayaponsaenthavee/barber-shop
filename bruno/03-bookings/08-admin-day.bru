@@ -1,0 +1,30 @@
+meta {
+  name: Admin day schedule
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/bookings?date={{day}}
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('shows the day with the new booking', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an('array');
+    const ids = res.body.map((booking) => booking.id);
+    expect(ids).to.include(Number(bru.getVar('bookingId')));
+  });
+}
+
+docs {
+  ตารางนัดของทั้งร้านในวันหนึ่ง (admin) — วันที่ตีความใน BUSINESS_TIMEZONE
+  ไม่ส่ง date จะหมายถึงวันนี้
+}

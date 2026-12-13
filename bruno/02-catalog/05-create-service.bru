@@ -1,0 +1,50 @@
+meta {
+  name: Create service
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/services
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+script:pre-request {
+  bru.setVar('newServiceName', 'Bruno Service ' + Date.now());
+}
+
+body:json {
+  {
+    "name": "{{newServiceName}}",
+    "durationMinutes": 30,
+    "priceCents": 25000
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar('newServiceId', res.body.id);
+}
+
+tests {
+  test('creates a service and audits it', function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.name).to.contain('Bruno Service');
+    expect(res.body.priceCents).to.equal(25000);
+    expect(res.body.active).to.equal(true);
+  });
+}
+
+docs {
+  เพิ่มบริการใหม่ (admin) — durationMinutes ต้องหารลงตัวด้วย SLOT_MINUTES
+  ราคาเป็นสตางค์: 25000 = 250.00 บาท
+  ทุกครั้งที่สร้างจะถูกบันทึกใน audit log (service.created)
+
+  Request ถัดไปจะปิดบริการนี้ทันที เพื่อไม่ให้รกหน้าจองของลูกค้า
+}

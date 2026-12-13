@@ -1,0 +1,35 @@
+meta {
+  name: Mark booking completed
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/admin/bookings/{{bookingId}}
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "status": "completed"
+  }
+}
+
+tests {
+  test('closes the booking as completed', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.status).to.equal('completed');
+  });
+}
+
+docs {
+  ปิดงานเป็น completed หรือ no_show (admin) — ใช้ได้เฉพาะนัดที่ยัง confirmed
+  ผลลัพธ์จะไปโผล่ในสถิติลูกค้า (ยอดใช้จ่าย/ครั้งล่าสุด) และ audit log
+}

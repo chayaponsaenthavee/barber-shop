@@ -1,0 +1,43 @@
+meta {
+  name: Sign in admin
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-in
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar('adminAccessToken', res.body.accessToken);
+    bru.setVar('adminRefreshToken', res.body.refreshToken);
+  }
+}
+
+tests {
+  test('signs in the seeded admin', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.user.role).to.equal('admin');
+    expect(res.body.accessToken).to.be.a('string');
+  });
+}
+
+docs {
+  บัญชีแอดมินมาจาก `npm run db:seed` (admin@example.com / admin12345)
+  ถ้าเปลี่ยนรหัสผ่านแล้ว ให้แก้ adminPassword ใน environment local
+}

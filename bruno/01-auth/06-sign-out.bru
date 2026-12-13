@@ -1,0 +1,33 @@
+meta {
+  name: Sign out this device
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-out
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "refreshToken": "{{customerRefreshToken}}"
+  }
+}
+
+tests {
+  test('revokes the refresh token', function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  ออกจากระบบเฉพาะอุปกรณ์นี้ (ยกเลิก refresh token family)
+  access token ที่ถืออยู่ยังใช้ได้จนหมดอายุ 15 นาที แต่ต่ออายุไม่ได้แล้ว
+}

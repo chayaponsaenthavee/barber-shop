@@ -1,0 +1,27 @@
+meta {
+  name: Customer hitting admin route (403)
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/admin/customers
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{customerAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('rejects a signed-in customer', function () {
+    expect(res.status).to.equal(403);
+  });
+}
+
+docs {
+  มี token แต่ role ไม่ใช่ admin = 403 จาก AdminPolicy
+  ลูกค้าจึงเปิดประวัติคนอื่นหรือแก้ข้อมูลร้านไม่ได้
+}

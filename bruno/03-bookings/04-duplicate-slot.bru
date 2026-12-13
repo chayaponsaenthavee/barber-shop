@@ -1,0 +1,37 @@
+meta {
+  name: Duplicate slot is rejected
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{customerAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "serviceId": {{serviceId}},
+    "resourceId": {{resourceId}},
+    "startAt": "{{slotStart}}"
+  }
+}
+
+tests {
+  test('returns 409 instead of double booking', function () {
+    expect(res.status).to.equal(409);
+  });
+}
+
+docs {
+  ยิงจองช่องเดิมซ้ำทันที ต้องได้ 409
+  เพราะตาราง booking_slots มี primary key (resource_id, slot_start)
+  ฐานข้อมูลจึงกันการจองซ้อนให้เอง แม้มีสองคำขอพร้อมกัน
+}

@@ -1,0 +1,53 @@
+meta {
+  name: Sign up customer
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/sign-up
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "email": "{{customerEmail}}",
+    "password": "{{customerPassword}}",
+    "name": "{{customerName}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setVar('customerId', res.body.user.id);
+    bru.setVar('customerAccessToken', res.body.accessToken);
+    bru.setVar('customerRefreshToken', res.body.refreshToken);
+  }
+}
+
+tests {
+  test('creates the customer, or reports that it already exists', function () {
+    expect(res.status === 201 || res.status === 409).to.equal(true);
+    if (res.status === 201) {
+      expect(res.body.user.role).to.equal('customer');
+      expect(res.body.accessToken).to.be.a('string');
+      expect(res.body.refreshToken).to.be.a('string');
+    }
+  });
+}
+
+docs {
+  สมัครสมาชิก (role customer) แล้วได้ access token อายุ 15 นาที +
+  refresh token แบบใช้ครั้งเดียว (rotation) ทันที
+  รันซ้ำจะได้ 409 ซึ่งคอลเลกชันถือว่าปกติ แล้วไปต่อที่ Sign in customer
+
+  ตัวอย่าง:
+  POST /auth/sign-up
+  { "email": "...", "password": "...", "name": "..." }
+}

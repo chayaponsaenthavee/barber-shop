@@ -1,0 +1,30 @@
+meta {
+  name: List resources (public)
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/resources
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const resources = Array.isArray(res.body)
+    ? res.body.filter((resource) => resource.active)
+    : [];
+  if (resources.length > 0) bru.setVar('resourceId', resources[0].id);
+}
+
+tests {
+  test('lists active staff and rooms', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an('array');
+    expect(res.body.length).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  ช่าง/ห้องที่เปิดให้จอง — ใช้คู่กับ serviceId ใน availability
+}

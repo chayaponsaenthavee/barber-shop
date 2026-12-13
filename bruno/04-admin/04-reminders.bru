@@ -1,0 +1,28 @@
+meta {
+  name: Reminder queue
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/reminders
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('lists reminders waiting in the next 7 days', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an('array');
+  });
+}
+
+docs {
+  คิวแจ้งเตือนก่อนนัด (24 ชม. และ 2 ชม.) ที่ยังรอส่งใน 7 วันข้างหน้า
+  cron job เป็นตัวจัดส่งและอัปเดตสถานะ
+}

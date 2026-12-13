@@ -1,0 +1,34 @@
+meta {
+  name: Reopen the store
+  type: http
+  seq: 14
+}
+
+delete {
+  url: {{baseUrl}}/admin/closures/{{day3}}
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+script:pre-request {
+  const dayKey = (offset) =>
+    new Date(Date.now() + offset * 86400000 + 7 * 3600000)
+      .toISOString()
+      .slice(0, 10);
+  bru.setVar('day3', dayKey(3));
+}
+
+tests {
+  test('removes the closure', function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  ลบวันหยุดร้าน (admin) — คืนสภาพให้จองได้ตามปกติ
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Admin list services
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/admin/services
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('admin sees inactive rows too', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an('array');
+    expect(res.body[0]).to.have.property('active');
+  });
+}
+
+docs {
+  ต่างจาก /services ตรงที่เห็นบริการที่ปิดใช้งานแล้วด้วย (หน้าจัดการหลังบ้าน)
+}

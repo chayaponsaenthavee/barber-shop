@@ -1,0 +1,33 @@
+meta {
+  name: List services (public)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/services
+  body: none
+  auth: none
+}
+
+script:post-response {
+  const services = Array.isArray(res.body)
+    ? res.body.filter((service) => service.active)
+    : [];
+  if (services.length > 0) bru.setVar('serviceId', services[0].id);
+}
+
+tests {
+  test('lists active services with prices in cents and baht', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body).to.be.an('array');
+    expect(res.body.length).to.be.greaterThan(0);
+    expect(res.body[0]).to.have.property('priceCents');
+    expect(res.body[0]).to.have.property('price');
+  });
+}
+
+docs {
+  รายการบริการที่เปิดขาย (สาธารณะ) ใช้เลือกในหน้าจอง
+  ราคาเก็บเป็นสตางค์ (priceCents) และมี price เป็นบาทแบบข้อความให้แสดงผล
+}

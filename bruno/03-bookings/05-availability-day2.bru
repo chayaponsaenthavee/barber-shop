@@ -1,0 +1,37 @@
+meta {
+  name: Availability for another day
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/bookings/availability?serviceId={{serviceId}}&resourceId={{resourceId}}&date={{day2}}
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const dayKey = (offset) =>
+    new Date(Date.now() + offset * 86400000 + 7 * 3600000)
+      .toISOString()
+      .slice(0, 10);
+  bru.setVar('day2', dayKey(2));
+}
+
+script:post-response {
+  if (res.status === 200 && Array.isArray(res.body.slots) && res.body.slots.length > 0) {
+    bru.setVar('slotStart2', res.body.slots[0]);
+  }
+}
+
+tests {
+  test('finds a free slot two days ahead', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.slots.length).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  หาช่องว่างอีกวัน เพื่อสร้างคิวที่สองไว้ทดสอบการยกเลิก
+  (คนละวันกับคิวแรก จะได้ไม่ชนกัน)
+}

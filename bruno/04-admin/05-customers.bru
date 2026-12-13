@@ -1,0 +1,34 @@
+meta {
+  name: Search customers
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/admin/customers?q={{customerEmail}}
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('returns one customer with SQL-calculated stats', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.items).to.have.lengthOf(1);
+    const customer = res.body.items[0];
+    expect(customer.email).to.equal(String(bru.getVar('customerEmail') || 'bruno.customer@example.com'));
+    expect(customer.passwordHash).to.be.undefined;
+    expect(customer.stats.total).to.be.greaterThan(0);
+    expect(customer.stats.completed).to.be.greaterThan(0);
+    expect(customer.stats.spendCents).to.be.greaterThan(0);
+  });
+}
+
+docs {
+  ค้นหาลูกค้าด้วยชื่อหรืออีเมล (admin) พร้อมสถิติที่คำนวณใน SQLite
+  นับเฉพาะ role customer — บัญชีแอดมินไม่มีโปรไฟล์ลูกค้า
+}

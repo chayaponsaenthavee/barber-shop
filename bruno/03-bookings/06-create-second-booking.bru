@@ -1,0 +1,40 @@
+meta {
+  name: Create second booking
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/bookings
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{customerAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "serviceId": {{serviceId}},
+    "resourceId": {{resourceId}},
+    "startAt": "{{slotStart2}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 201) bru.setVar('bookingId2', res.body.id);
+}
+
+tests {
+  test('books a second slot', function () {
+    expect(res.status).to.equal(201);
+    expect(res.body.status).to.equal('confirmed');
+  });
+}
+
+docs {
+  คิวที่สอง (อีกวัน) — request ถัดไปจะยกเลิกคิวนี้
+}

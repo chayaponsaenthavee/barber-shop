@@ -1,0 +1,27 @@
+meta {
+  name: Cancel booking
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/bookings/{{bookingId2}}
+  body: none
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{customerAccessToken}}
+  accept: application/json
+}
+
+tests {
+  test('cancels two days ahead (outside the cutoff)', function () {
+    expect(res.status).to.equal(204);
+  });
+}
+
+docs {
+  ยกเลิกการจองของตัวเอง — ต้องล่วงหน้าอย่างน้อย CANCEL_CUTOFF_HOURS (ค่าเริ่มต้น 2 ชม.)
+  ยกเลิกแล้วช่องเวลากลับมาว่างและถูกบันทึกใน audit log (booking.cancelled)
+}

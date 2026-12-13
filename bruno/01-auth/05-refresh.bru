@@ -1,0 +1,42 @@
+meta {
+  name: Refresh token (rotation)
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/auth/refresh
+  body: json
+  auth: none
+}
+
+headers {
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "refreshToken": "{{customerRefreshToken}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setVar('customerAccessToken', res.body.accessToken);
+    bru.setVar('customerRefreshToken', res.body.refreshToken);
+  }
+}
+
+tests {
+  test('rotates the refresh token', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.accessToken).to.be.a('string');
+    expect(res.body.refreshToken).to.be.a('string');
+  });
+}
+
+docs {
+  แลก refresh token เก่าเป็น token pair ใหม่ — token เก่าถูกใช้ไปแล้ว
+  ถ้านำไปใช้ซ้ำ ระบบจะถือว่าถูกขโมยและยกเลิกทั้ง family (401)
+}

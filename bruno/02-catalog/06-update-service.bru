@@ -1,0 +1,37 @@
+meta {
+  name: Update and deactivate service
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/services/{{newServiceId}}
+  body: json
+  auth: none
+}
+
+headers {
+  authorization: Bearer {{adminAccessToken}}
+  content-type: application/json
+  accept: application/json
+}
+
+body:json {
+  {
+    "priceCents": 30000,
+    "active": false
+  }
+}
+
+tests {
+  test('updates the price and hides the service from customers', function () {
+    expect(res.status).to.equal(200);
+    expect(res.body.priceCents).to.equal(30000);
+    expect(res.body.active).to.equal(false);
+  });
+}
+
+docs {
+  แก้บาง field ได้ (name, durationMinutes, priceCents, active)
+  ปิดใช้งาน = active:false ซึ่ง /services จะไม่คืนแล้ว แต่ยังอยู่ในประวัติ/audit
+}

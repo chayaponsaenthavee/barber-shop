@@ -1,0 +1,14 @@
+node_modules
+dist
+data
+coverage
+test
+.git
+.github
+.agents
+.claude
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
