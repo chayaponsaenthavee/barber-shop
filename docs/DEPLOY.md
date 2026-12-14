@@ -235,6 +235,16 @@ docker compose cp app:/app/data/app.db ./backup/app-$(date +%F).db
 
 ### 3.4 Turso (ฐานข้อมูล managed ใช้กับ free plan)
 
+ถ้ายังไม่มี CLI (Windows ต้องมี WSL ก่อน):
+
+```powershell
+wsl                                  # เข้า WSL
+curl -sSfL https://get.tur.so/install.sh | bash
+turso auth signup                    # หรือ turso auth login
+```
+
+สร้างฐานข้อมูลและเอา URL/token (ทำใน WSL หรือ macOS/Linux ก็ได้):
+
 ```bash
 turso db create appointment-booking
 turso db show appointment-booking --url          # libsql://…
