@@ -15,7 +15,6 @@ import {
   TokenService,
 } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { AuditService, AUDIT_ACTIONS } from '../audit/audit.service.js';
 import { clientInfo } from '../audit/request-info.js';
@@ -41,7 +40,6 @@ export class AuthController {
   ) {}
 
   @Public()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('sign-up')
   async signUp(
     @Body({ schema: signUpSchema }) body: SignUpBody,
@@ -61,7 +59,6 @@ export class AuthController {
 
   /** Sign-in creates nothing, so 200 rather than Nest's default 201. */
   @Public()
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('sign-in')
   @HttpCode(200)
   async signIn(
@@ -95,7 +92,6 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('refresh')
   @HttpCode(200)
   async refresh(
@@ -119,7 +115,6 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('sign-out')
   @HttpCode(204)
   async signOut(
@@ -137,7 +132,6 @@ export class AuthController {
 
   /** Signs out every device of the account, including this one. */
   @Can.Anyone()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('sign-out-all')
   @HttpCode(204)
   async signOutAll(@CurrentUser() user: AuthUser, @Req() req: Request) {
@@ -153,7 +147,6 @@ export class AuthController {
   }
 
   @Can.Anyone()
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Patch('password')
   async changePassword(
     @CurrentUser() user: AuthUser,

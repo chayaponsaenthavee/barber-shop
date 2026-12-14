@@ -6,7 +6,6 @@ import {
   HealthCheckService,
   HealthIndicatorService,
 } from '@nestjs/terminus';
-import { SkipThrottle } from '@nestjs/throttler';
 import { sql } from 'drizzle-orm';
 import type { Database } from '../db/database.module.js';
 
@@ -20,7 +19,6 @@ export class HealthController {
 
   /** Load-balancer liveness/readiness probe. */
   @Public()
-  @SkipThrottle()
   @HealthCheck()
   @Get()
   check() {
