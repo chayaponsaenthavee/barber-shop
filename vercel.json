@@ -1,8 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nestjs",
   "buildCommand": "npm run vercel-build",
-  "outputDirectory": null,
   "headers": [
     {
       "source": "/(.*)",
