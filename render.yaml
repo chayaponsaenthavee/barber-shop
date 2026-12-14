@@ -1,6 +1,8 @@
-# Render Blueprint: https://render.com/docs/blueprint-spec
-# The disk needs a paid instance type. On the free plan, delete the `disk`
-# block and point DATABASE_URL at Turso instead (see docs/DEPLOY.md).
+# Render Blueprint (paid plan + persistent disk) — https://render.com/docs/blueprint-spec
+#
+# `starter` is a paid instance type, and a persistent disk is only available on
+# paid services. If you are on the free plan, use `render.free.yaml` with a
+# free Turso database instead (see docs/DEPLOY.md § Render).
 services:
   - type: web
     name: cm-nest-demo
@@ -8,7 +10,10 @@ services:
     plan: starter
     region: singapore
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: commit
+    # Runs once after the first successful deploy: creates the admin account
+    # and the demo services/staff. It is idempotent, and the disk is mounted.
+    initialDeployHook: node dist/db/seed.js
     envVars:
       - key: NODE_ENV
         value: production

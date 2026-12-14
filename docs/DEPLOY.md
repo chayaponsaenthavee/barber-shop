@@ -61,6 +61,7 @@ git push
 | --- | --- |
 | `checks` | `npm ci` → `npm run lint` → `npm test` → `npm run test:e2e` → `npm run build` |
 | `api` | สร้าง `.env` ชั่วคราว + ฐานข้อมูลทิ้ง, build, seed, เปิดเซิร์ฟเวอร์จริง แล้วรัน Bruno (`npm run test:api`) |
+| `docker` | `docker build` image จริง แล้วรันพร้อม volume ที่ `/app/data` — จับปัญหาเฉพาะ Docker (dependency ตอน runtime, สิทธิ์ volume, entrypoint) ก่อนถึง Render |
 
 ดูผลที่แท็บ **Actions** ของ repo — ถ้าอยากกัน push ตรงเข้า `main`
 ให้เปิด branch protection แล้วบังคับให้ `checks` ผ่านก่อน merge
@@ -108,25 +109,69 @@ openssl rand -base64 48
 
 ### 3.1 Render (แนะนำ)
 
-repo มี `render.yaml` เป็น Blueprint พร้อมใช้: Docker, health check `/health`,
-disk 1 GB ที่ `/app/data`, `JWT_SECRET` สุ่มให้อัตโนมัติ, region Singapore
+repo มี Blueprint 2 แบบ เลือกตาม plan ของบัญชี:
+
+| ไฟล์ | Plan | ชื่อ service | ฐานข้อมูล | ใช้เมื่อ |
+| --- | --- | --- | --- | --- |
+| `render.yaml` | `starter` (เสียเงิน ~$7/เดือน) | `cm-nest-demo` | ไฟล์ SQLite บน disk 1 GB | มีบัตร/อยากได้ปุ่มเดียวจบ |
+| `render.free.yaml` | `free` | `cm-nest-demo-free` | Turso (libSQL Cloud) | ใช้ฟรี 100% (ทำ Turso ก่อน) |
+
+ทั้งสองแบบมี `initialDeployHook` ที่รัน `node dist/db/seed.js` หลัง deploy แรกสำเร็จ
+(ถ้าไม่ทำงาน ให้ seed เองตามข้อ 5 ของ “ถ้า Blueprint ไม่ผ่าน” — รันซ้ำได้ ไม่สร้างข้อมูลซ้ำ)
+
+**ถ้า deploy รอบก่อนไม่ผ่าน** อ่าน error ก่อนว่าเป็นแบบไหน:
+
+1. Render Dashboard → service (หรือหน้า Blueprint) → แท็บ **Events** และ **Logs**
+   - error ตอน **Apply Blueprint** (ยังไม่ได้ build) = ปัญหา plan/disk → ดูแถวล่าง
+   - **Build failed** = Dockerfile/`npm ci` → ข้อความมักบอกบรรทัดที่พัง
+   - **Deploy failed / Exited with status 1** = แอปไม่ขึ้นตอนรัน → ดู Runtime log
+2. ถ้า service ค้างสถานะพังอยู่ ให้ **Manual Deploy → Deploy latest commit** หลัง push โค้ดใหม่
+   (Blueprint sync จะ redeploy ให้เองเมื่อไฟล์ Blueprint เปลี่ยน)
+
+| อาการตอน Apply/Deploy | สาเหตุ | ทางแก้ |
+| --- | --- | --- |
+| `persistent disks require a paid plan`, `payment method required` | ใช้ `render.yaml` (มี `disk`) บนบัญชีฟรี | ใช้ `render.free.yaml` + Turso ด้านล่าง หรือเพิ่ม payment method แล้วเลือก plan `starter` |
+| Deploy ขึ้นแต่ log มี `SQLITE_CANTOPEN` / `EACCES` ตอน migrate | disk ถูก mount เป็น root แต่ container รันเป็น user `node` | โค้ดชุดนี้แก้แล้วด้วย `docker-entrypoint.sh` (chown `/app/data` แล้วค่อยลดสิทธิ์) — ต้อง deploy commit ล่าสุด |
+| `Port scan timeout`, health check ไม่ผ่าน | Container ไม่ได้ฟัง `PORT` ที่ Render กำหนด (ปกติ 10000) | แอปอ่าน `process.env.PORT` อยู่แล้ว — **อย่า** ตั้ง `PORT` ใน Dashboard และอย่าแก้ Dockerfile ให้ hardcode |
+
+**แบบเสียเงิน (disk)**
 
 1. push โค้ดขึ้น GitHub ก่อน
 2. Render Dashboard → **New** → **Blueprint** → เลือก repo → **Apply**
-3. รอ build/deploy แรกเสร็จ จะได้ URL `https://<ชื่อบริการ>.onrender.com`
-4. เปิด **Shell** ของ service แล้ว seed ข้อมูลครั้งแรก:
+   (ไฟล์ default คือ `render.yaml` ไม่ต้องแก้อะไร)
+3. รอ build/deploy แรกเสร็จ จะได้ URL `https://cm-nest-demo.onrender.com`
+4. เข้าเว็บด้วย `admin@example.com` / `admin12345` แล้ว **เปลี่ยนรหัสผ่านทันที**
 
-   ```bash
-   node dist/db/seed.js
-   ```
+> Render ไม่ให้ attach disk กับ service plan ฟรี — ถ้าเจอ error ตอน Apply ให้ไปใช้แบบฟรีด้านล่าง
+> หรือเพิ่ม payment method แล้วเลือก plan `starter`
 
-   migration สร้างตารางให้เองตอนแอปบูตอยู่แล้ว คำสั่งนี้แค่เพิ่ม admin + บริการ/ช่างตัวอย่าง
-   (รันซ้ำได้ ไม่สร้างซ้ำ)
-5. เข้าเว็บด้วย `admin@example.com` / `admin12345` แล้ว **เปลี่ยนรหัสผ่านทันที**
-   ที่เมนู *บัญชีของฉัน* — อย่าปล่อยรหัสจาก seed ไว้บนอินเทอร์เน็ต
+**แบบฟรี (Turso) — ต้องสร้างฐานข้อมูลก่อน**
 
-หมายเหตุ: `disk` ใน `render.yaml` ต้องใช้ plan เสียเงิน ถ้าใช้ free plan ให้ลบ block `disk`
-ออก แล้วไปตั้ง `DATABASE_URL` เป็น Turso ตามหัวข้อ 3.4
+1. สร้าง Turso database ตามหัวข้อ 3.4 แล้วจด `libsql://…` กับ token
+2. Render Dashboard → **New** → **Blueprint** → เลือก repo
+3. ในหน้า setup ตั้ง **Blueprint Path** เป็น `render.free.yaml`
+4. Render จะถามค่า `DATABASE_URL` และ `DATABASE_AUTH_TOKEN` — ใส่ค่าจากข้อ 1
+5. Apply → รอ deploy → เปิด URL ที่ได้ → ล็อกอินด้วยบัญชี seed แล้วเปลี่ยนรหัสผ่าน
+
+> Free instance จะ sleep เมื่อไม่มีคนใช้ คำขอแรกหลังตื่นจะช้าสัก 2–5 วินาที ถือว่าปกติ
+
+**ถ้า Blueprint ไม่ผ่าน** ให้สมัคร service เองแทน (ได้ผลเหมือนกัน):
+
+1. Render → **New** → **Web Service** → เลือก repo นี้
+2. Language: **Docker** (Dockerfile อยู่ที่ root แล้ว)
+3. ตั้งค่า:
+   - Plan: `Free` (ไม่ต้องมี disk) หรือ `Starter` + **Add Disk** ที่ mount path `/app/data`
+   - Health Check Path: `/health`
+   - Environment: `JWT_SECRET` (สุ่มเอง), `DATABASE_URL` (ไฟล์ `file:./data/app.db`
+     เมื่อมี disk หรือ `libsql://…` เมื่อใช้ Turso), `DATABASE_AUTH_TOKEN` (เฉพาะ Turso),
+     `BUSINESS_TIMEZONE=Asia/Bangkok`
+4. สร้าง service แล้วรอ deploy
+5. seed ครั้งแรก (ถ้า `initialDeployHook` ไม่ทำงาน): Render → service → **Shell** →
+   `node dist/db/seed.js` (ถ้า plan ฟรีไม่มี Shell ให้รัน seed จากเครื่องตัวเองชี้ไป Turso ตามหัวข้อ 3.4)
+
+> Vercel ไม่เหมาะกับโปรเจกต์นี้: มันรันแบบ serverless ไม่มีดิสก์ถาวรให้ SQLite
+> และ cron แจ้งเตือน/WebSocket จะทำงานไม่เหมือนเซิร์ฟเวอร์จริง — ใช้ Render/VPS/Fly ตามคู่มือนี้
+
 
 ### 3.2 Fly.io
 
@@ -243,7 +288,9 @@ npx @usebruno/cli run -r --env prod
 | --- | --- |
 | ข้อมูลหายทุกครั้งที่ deploy | ไม่มี disk/volume หรือใช้ free plan ที่ disk เป็นของชั่วคราว → ผูก disk ที่ `/app/data` หรือย้ายไป Turso |
 | deploy แล้ว 502 / connection refused | แอปไม่ได้ฟัง `PORT` ที่ platform ให้ — อย่า hardcode 3000 ใน platform ที่ส่ง `PORT` มา (Docker ภายในยังใช้ 3000) |
-| `/health` ไม่ผ่าน แต่เว็บเปิดได้ | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` (container รันเป็น user `node`) และค่า `DATABASE_URL` |
+| `/health` ไม่ผ่าน แต่เว็บเปิดได้ | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` — image นี้มี `docker-entrypoint.sh` ที่ chown `/app/data` แล้วลดสิทธิ์เป็น user `node` ให้เอง ถ้าแก้ Dockerfile เองอย่าลบ entrypoint |
+| เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.4 |
+| เปิด URL แล้ว `Not Found` | service ยัง deploy ไม่สำเร็จ หรือ free instance ถูก suspend → ดู Events/Logs แล้ว redeploy |
 | ต้องรัน migration เองไหม | ไม่ ต้อง — `src/db/database.module.ts` รันตอนบูต (ดังนั้นควรมี instance เดียว) |
 | ล็อกอินเก่าใช้ไม่ได้หลัง deploy | `JWT_SECRET` เปลี่ยน (ปกติ) — ผู้ใช้ล็อกอินใหม่ หรือคง secret เดิมไว้ |
 | โดน 429 บ่อย | rate limit 240/นาที/IP และ sign-in 10/นาที — เช็กว่าอยู่หลัง proxy ที่ส่ง `X-Forwarded-For` จริง |

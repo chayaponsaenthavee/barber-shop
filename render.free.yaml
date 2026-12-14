@@ -1,0 +1,38 @@
+# Render Blueprint (free plan + Turso) — https://render.com/docs/blueprint-spec
+#
+# The free plan cannot attach a persistent disk, so the SQLite file would be
+# lost on every restart. This variant keeps the data in a free Turso database
+# instead. Create the database first (docs/DEPLOY.md § Turso), then point a
+# new Blueprint at this file; Render asks for DATABASE_URL and
+# DATABASE_AUTH_TOKEN while applying it.
+#
+# Free instances spin down after inactivity: the first request after a pause
+# takes a few seconds. That is normal.
+services:
+  - type: web
+    name: cm-nest-demo-free
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    # Runs once after the first successful deploy: creates the admin account
+    # and the demo services/staff. It is idempotent.
+    initialDeployHook: node dist/db/seed.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # libsql://<database>-<org>.turso.io — paste it when Render asks.
+      - key: DATABASE_URL
+        sync: false
+      # Token from `turso db tokens create <database>`.
+      - key: DATABASE_AUTH_TOKEN
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BUSINESS_TIMEZONE
+        value: Asia/Bangkok
+      - key: BUSINESS_OPEN
+        value: "09:00"
+      - key: BUSINESS_CLOSE
+        value: "18:00"

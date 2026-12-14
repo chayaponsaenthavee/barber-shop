@@ -62,3 +62,34 @@ jobs:
       - name: Show server log on failure
         if: failure()
         run: cat server.log
+
+  # Builds the exact image Render/Fly/VPS run, with a volume mounted at
+  # /app/data. This catches Docker-only problems (missing runtime deps, CRLF
+  # entrypoint, root-owned volume) that the jobs above cannot see.
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the production image
+        run: docker build -t cm-nest-demo:ci .
+
+      - name: Run it with a volume at /app/data
+        run: |
+          docker run -d --name app -p 3000:3000 \
+            -v app-data:/app/data \
+            -e JWT_SECRET=ci-only-secret-that-is-at-least-32-bytes-long \
+            -e DATABASE_URL=file:./data/app.db \
+            cm-nest-demo:ci
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:3000/health > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:3000/health
+          curl -fsS http://localhost:3000/api
+          curl -fsS http://localhost:3000/ | grep -q '<title>'
+
+      - name: Container logs
+        if: failure()
+        run: docker logs app

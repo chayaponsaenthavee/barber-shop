@@ -224,6 +224,20 @@ npm run test:e2e  # e2e: สมัคร → ล็อกอิน → จอง
 npm run lint
 ```
 
+### ทดสอบ API ด้วย Bruno (แทน Postman)
+
+คอลเลกชันอยู่ใน [`bruno/`](bruno/README.md) — เปิดในแอป Bruno หรือรันด้วย CLI:
+
+```bash
+npm run db:seed        # ครั้งแรก: ให้มี admin + บริการ/ช่างตัวอย่าง
+npm run start:prod     # เปิดเซิร์ฟเวอร์ที่ http://localhost:3000
+npm run test:api       # อีกหน้าต่าง: รัน collection ทั้งชุด
+```
+
+collection จะเก็บ token/ไอดีต่อกันระหว่าง request และ assert สถานะ/เนื้อหาทุกตัว
+(ต้องมีเซิร์ฟเวอร์จริงรันอยู่ และควรชี้เฉพาะฐานข้อมูลทดสอบ เพราะมันเขียนข้อมูลจริง)
+CI รันชุดนี้ทุก push อยู่แล้วใน job `api`
+
 ## เมนูอื่น
 
 ```bash
@@ -235,7 +249,15 @@ npm run start:prod    # รันไฟล์ build
 
 ## Production
 
+> วิธี push GitHub, deploy บน Render/Fly/VPS/Turso และ checklist หลัง deploy:
+> [`docs/DEPLOY.md`](docs/DEPLOY.md)
+
 - ตั้ง `JWT_SECRET` ที่แข็งแรง และ `DATABASE_URL` ชี้ไฟล์ที่สำรองข้อมูล
+  (หรือ `libsql://…` + `DATABASE_AUTH_TOKEN` เมื่อใช้ Turso)
+- Render: Blueprint `render.yaml` (paid + disk 1 GB) หรือ `render.free.yaml` (free + Turso)
+  — ทั้งคู่ seed ข้อมูลครั้งแรกให้อัตโนมัติ
+- Docker: `docker compose up --build` แล้ว `docker compose run --rm app node dist/db/seed.js`
+  image มี entrypoint ที่ `chown` volume `/app/data` ให้ก่อนลดสิทธิ์เป็น user `node`
 - ตัวแอปเชื่อม [NestJS Observe](https://observe.nestjs.com) ผ่าน `ObserveModule` ใน `src/app.module.ts`
   เมื่อมี `OBSERVE_APP_KEY`/`OBSERVE_APP_SECRET` ใน `.env` — รัน `npx @nestjs/observe link` เพื่อเชื่อม
 - อยู่หลัง load balancer ต้องให้ proxy ส่ง `X-Forwarded-For` (แอปตั้ง `trust proxy` ไว้แล้ว)
