@@ -1,11 +1,9 @@
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { AuthorizationModule } from '@nestjs/authorization';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -48,8 +46,6 @@ const schedulerModules = process.env.VERCEL ? [] : [ScheduleModule.forRoot()];
     AuthorizationModule.forRoot(),
     // Cron jobs for the reminder queue (skipped on serverless).
     ...schedulerModules,
-    // A blunt global limit; the auth routes add tighter ones.
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 240 }]),
     AuthModule,
     CatalogModule,
     BookingsModule,
@@ -71,6 +67,6 @@ const schedulerModules = process.env.VERCEL ? [] : [ScheduleModule.forRoot()];
     }),
   ],
   controllers: [AppController],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [],
 })
 export class AppModule {}
