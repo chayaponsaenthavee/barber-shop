@@ -9,8 +9,9 @@ import * as schema from './schema.js';
 
 export type Database = LibSQLDatabase<typeof schema>;
 
-// `vercel.json` adds this folder to the serverless function bundle, so the
-// same boot-time migration works on Vercel as it does locally.
+// Migrations live at the project root, next to `dist/` and `package.json`.
+// `vercel-build` applies them during the Vercel build, because the SQL files
+// are not part of the serverless function bundle.
 const migrationsFolder = resolve(import.meta.dirname, '../../drizzle');
 
 @Module({
@@ -31,7 +32,11 @@ const migrationsFolder = resolve(import.meta.dirname, '../../drizzle');
         const db = drizzle({ connection: { url, authToken }, schema });
         // Single-instance deployments can migrate on boot. With several
         // replicas, run `drizzle-kit migrate` as a release step instead.
-        await migrate(db, { migrationsFolder });
+        // Vercel is serverless: `vercel-build` migrates and seeds before the
+        // deployment exists, and the SQL files are not in the function bundle.
+        if (!process.env.VERCEL) {
+          await migrate(db, { migrationsFolder });
+        }
         return { db };
       },
     }),

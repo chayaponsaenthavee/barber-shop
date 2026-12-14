@@ -9,6 +9,13 @@ import * as schema from './schema.js';
 const { resources, services, users } = schema;
 
 const url = process.env.DATABASE_URL ?? 'file:./data/app.db';
+// Vercel has no persistent disk: the build must talk to Turso.
+if (process.env.VERCEL && !url.startsWith('libsql://')) {
+  throw new Error(
+    'Vercel builds must use a hosted database. Set DATABASE_URL to a Turso ' +
+      'URL (libsql://…) and DATABASE_AUTH_TOKEN in the project settings.',
+  );
+}
 if (url.startsWith('file:')) {
   mkdirSync(dirname(url.slice('file:'.length)), { recursive: true });
 }

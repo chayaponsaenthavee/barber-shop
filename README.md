@@ -254,9 +254,9 @@ npm run start:prod    # รันไฟล์ build
 
 - ตั้ง `JWT_SECRET` ที่แข็งแรง และ `DATABASE_URL` ชี้ไฟล์ที่สำรองข้อมูล
   (หรือ `libsql://…` + `DATABASE_AUTH_TOKEN` เมื่อใช้ Turso)
-- **Vercel:** ใช้ Turso (ไม่มีดิสก์ถาวร) — `vercel.json` ตั้ง framework เป็น NestJS,
-  เสิร์ฟ `public/` ผ่าน CDN และรวม `drizzle/` ไว้ใน function แล้ว
-  (cron แจ้งเตือนในโปรเซสจะไม่ทำงานบน serverless)
+- **Vercel:** ใช้ Turso (ไม่มีดิสก์ถาวร) — `vercel.json` ตั้ง framework เป็น NestJS
+  และ build (`vercel-build`) จะ migrate + seed ฐานข้อมูลให้; Vercel เสิร์ฟ `public/`
+  ผ่าน CDN (cron แจ้งเตือนในโปรเซสจะไม่ทำงานบน serverless)
 - Render: Blueprint `render.yaml` (paid + disk 1 GB) หรือ `render.free.yaml` (free + Turso)
   — ทั้งคู่ seed ข้อมูลครั้งแรกให้อัตโนมัติ
 - Docker: `docker compose up --build` แล้ว `docker compose run --rm app node dist/db/seed.js`

@@ -179,11 +179,16 @@ Vercel รันแอปเป็น **serverless function** ไม่มีโ
 repo นี้เตรียม [`vercel.json`](../vercel.json) ไว้แล้ว:
 
 - `framework: "nestjs"` + entrypoint `src/main.ts` (Vercel ตรวจจับ NestJS เอง)
-- `buildCommand: "npm run build"` และ `outputDirectory: null` — กันค่าเก่าใน dashboard
-  ที่ทำให้ build พัง
+- `buildCommand: "npm run vercel-build"` = `nest build` + migrate + seed กับ Turso
+  **ตอน build** (function ไม่มีโฟลเดอร์ `drizzle/` จึงไม่รัน migration ตอน request)
+- `outputDirectory: null` — กันค่าเก่าใน dashboard ที่ทำให้ build พัง
 - ให้ Vercel เสิร์ฟไฟล์ใน `public/` ผ่าน CDN (ไม่ผ่าน Nest)
-- `functions["src/main.ts"].includeFiles = "drizzle/**"` เพื่อให้ migration รันได้ตอน cold start
 - ใส่ security headers (CSP ฯลฯ) ให้ไฟล์ static ที่ไม่ได้ผ่าน Nest
+
+> **ห้าม** ใส่ `"functions": { "src/main.ts": … }` ใน `vercel.json`: Vercel รับเฉพาะ key
+> ที่เป็นไฟล์ใน `api/` และจะฟ้อง
+> `The pattern "src/main.ts" defined in 'functions' doesn't match any Serverless Functions inside the 'api' directory.`
+> ปล่อยให้ NestJS preset จัดการ entrypoint เอง
 
 `.vercelignore` ตัด `data/`, `.env`, `bruno/`, `test/` ออกจาก upload — ฐานข้อมูลกับ secret
 ในเครื่องจะไม่หลุดขึ้นไป
@@ -191,10 +196,12 @@ repo นี้เตรียม [`vercel.json`](../vercel.json) ไว้แล
 > ถ้าเคย import โปรเจกต์นี้เข้า Vercel แล้ว deploy ไม่ผ่าน ให้แก้ค่าตามหัวข้อนี้ก่อน
 > หรือลบโปรเจกต์แล้ว import ใหม่ เพื่อไม่ให้ค่า Output Directory เดิมค้างอยู่
 
-**ขั้นที่ 1 — สร้าง Turso แล้ว seed ครั้งเดียว**
+**ขั้นที่ 1 — สร้าง Turso**
 
-ทำตามหัวข้อ 3.5 (Turso) ให้ได้ `libsql://…` กับ token
-แล้วรันจากเครื่อง (migration + admin + ข้อมูลตัวอย่าง):
+ทำตามหัวข้อ 3.5 (Turso) ให้ได้ `libsql://…` กับ token — ไม่ต้อง seed เอง เพราะ
+`vercel-build` จะ migrate + seed ให้ตอน deploy (รันซ้ำได้ ไม่สร้างข้อมูลซ้ำ)
+
+ถ้าอยาก seed เองจากเครื่องก่อน deploy:
 
 ```powershell
 $env:DATABASE_URL = "libsql://appointment-booking-<org>.turso.io"
@@ -203,14 +210,12 @@ npm run build
 node dist/db/seed.js
 ```
 
-(หรือใส่สองค่านี้ใน `.env` แล้วรัน `npm run db:seed` — รันซ้ำได้ ไม่สร้างข้อมูลซ้ำ)
-
 **ขั้นที่ 2 — import เข้า Vercel**
 
 1. [vercel.com/new](https://vercel.com/new) → **Import Git Repository** → เลือก repo นี้
 2. Framework Preset: **NestJS** (ถ้าเป็น Other ให้เปลี่ยนเป็น NestJS)
 3. Root Directory: เว้นว่าง (`.`)
-4. Build Command: **เว้นว่าง** (`vercel.json` กำหนด `npm run build` ไว้แล้ว)
+4. Build Command: **เว้นว่าง** (`vercel.json` กำหนด `npm run vercel-build` ไว้แล้ว)
 5. Output Directory: **เว้นว่าง** (`vercel.json` ตั้งเป็น auto) — ถ้าเคยเปิด Override
    แล้วใส่ `dist` ต้องปิด Override หรือล้างช่องนี้ ไม่งั้น build จะพังด้วย
    `No entrypoint found in output directory "dist"`
@@ -223,6 +228,9 @@ node dist/db/seed.js
    | `DATABASE_AUTH_TOKEN` | token จาก `turso db tokens create` |
    | `JWT_SECRET` | สุ่มใหม่ ≥ 32 bytes (ห้ามใช้ค่า dev) |
    | `BUSINESS_TIMEZONE` | `Asia/Bangkok` (ไม่ใส่ก็ได้) |
+
+   > สองตัวแรกต้องใช้ได้ตอน **build** ด้วย (ไม่ใช่แค่ runtime) เพราะ build เป็นคน
+   > migrate + seed ฐานข้อมูล
 
 8. **Deploy** แล้วรอ build เสร็จ
 
@@ -237,7 +245,9 @@ node dist/db/seed.js
 
 **ข้อจำกัดบน Vercel**
 
-- **ไม่มี SQLite ไฟล์ถาวร** — ข้อมูลทั้งหมดอยู่ที่ Turso (ค่า `DATABASE_URL=file:…` จะถูกปฏิเสธตั้งแต่บูต)
+- **ไม่มี SQLite ไฟล์ถาวร** — ข้อมูลทั้งหมดอยู่ที่ Turso (ค่า `DATABASE_URL=file:…` จะถูกปฏิเสธตั้งแต่ตอน build)
+- **migration + seed รันตอน build** (`vercel-build`) — แก้ `src/db/schema.ts` แล้ว push
+  ระบบจะสร้าง migration ใหม่ (ถ้ารัน `npm run db:generate` มาแล้ว) และ apply ให้ตอน deploy ถัดไป
 - **cron แจ้งเตือนในโปรเซสถูกปิด** (`ScheduleModule` ไม่ถูกโหลดบน Vercel) —
   คิวแจ้งเตือนยังดูได้ที่ `/admin/reminders` แต่จะไม่ถูกส่งอัตโนมัติ
   ถ้าต้องการเตือนจริงให้ใช้ Render/VPS/Fly (โปรเซสยาว) หรือเพิ่ม endpoint + Vercel Cron
@@ -253,11 +263,14 @@ node dist/db/seed.js
 | เปิดเว็บแล้ว `404: NOT_FOUND` | ยังไม่ deploy commit ล่าสุด / Root Directory หรือ Framework ผิด | Redeploy, ตั้ง Root `.` และ Framework เป็น NestJS |
 | เด้งไป `vercel.com/sso-api` | Deployment Protection เปิด | Settings → Deployment Protection → Disabled |
 | Build error `No entrypoint found in output directory "dist"` | Output Directory ตั้งเป็น `dist` | ลบให้เว้นว่าง แล้ว Redeploy |
+| `The pattern "src/main.ts" defined in 'functions' doesn't match any Serverless Functions inside the 'api' directory` | `vercel.json` มี block `functions` ชี้ `src/main.ts` (Vercel รับเฉพาะ `api/`) | ใช้ `vercel.json` ใน repo ล่าสุด (ไม่มี `functions`) แล้ว Redeploy |
 | Build error `No entrypoint found` | ไม่พบ `src/main.ts` หรือเลือก Framework ผิด | ตรวจ Root Directory และ Framework Preset |
+| Build error `Vercel builds must use a hosted database` | ตอน build ยังใช้ `DATABASE_URL=file:…` | ตั้ง `DATABASE_URL=libsql://…` + `DATABASE_AUTH_TOKEN` ให้ scope Production/Preview |
+| Build error `URL_INVALID` / ต่อ Turso ไม่ได้ | token ผิด/หมดอายุ หรือ URL พิมพ์ผิด | สร้าง token ใหม่ (`turso db tokens create …`) แล้ว Redeploy |
 | 500 / `FUNCTION_INVOCATION_FAILED` | env ไม่ครบ หรือต่อฐานข้อมูลไม่ได้ | ดู **Runtime Logs** แล้วเช็ก env กับ Turso token |
 | `Invalid environment variables: DATABASE_URL` | ยังใช้ `file:…` บน Vercel | เปลี่ยนเป็น `libsql://…` + token |
 | `Invalid environment variables: JWT_SECRET` | secret สั้นกว่า 32 bytes | สุ่มใหม่ |
-| ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed ฐานข้อมูล Turso | รัน seed ตามขั้นที่ 1 |
+| ล็อกอิน `admin@example.com` ไม่ได้ | build ไม่ได้ seed (env ไม่ครบตอน build) | ดู Build log ว่ามี `Created admin …` / `Seed complete.` หรือรัน `node dist/db/seed.js` จากเครื่องชี้ Turso |
 | แก้ env แล้วค่าไม่เปลี่ยน | deployment เก่ายังใช้ค่าเดิม | กด Redeploy หลังแก้ env |
 
 ### 3.3 Fly.io
@@ -389,7 +402,7 @@ npx @usebruno/cli run -r --env prod
 | `/health` ไม่ผ่าน แต่เว็บเปิดได้ | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` — image นี้มี `docker-entrypoint.sh` ที่ chown `/app/data` แล้วลดสิทธิ์เป็น user `node` ให้เอง ถ้าแก้ Dockerfile เองอย่าลบ entrypoint |
 | เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.5 |
 | เปิด URL แล้ว `Not Found` | service ยัง deploy ไม่สำเร็จ หรือ free instance ถูก suspend → ดู Events/Logs แล้ว redeploy |
-| ต้องรัน migration เองไหม | ไม่ ต้อง — `src/db/database.module.ts` รันตอนบูต (ดังนั้นควรมี instance เดียว) |
+| ต้องรัน migration เองไหม | ไม่ต้อง — รันอัตโนมัติตอนบูต (Render/Fly/VPS/Docker) หรือตอน build บน Vercel (`vercel-build` ซึ่ง migrate + seed ให้) |
 | ล็อกอินเก่าใช้ไม่ได้หลัง deploy | `JWT_SECRET` เปลี่ยน (ปกติ) — ผู้ใช้ล็อกอินใหม่ หรือคง secret เดิมไว้ |
 | โดน 429 บ่อย | rate limit 240/นาที/IP และ sign-in 10/นาที — เช็กว่าอยู่หลัง proxy ที่ส่ง `X-Forwarded-For` จริง |
 | หน้าเว็บโหลดแต่สไตล์/สคริปต์หาย | static ต้องถูกคัดลอกเข้า image (`public/`) — Dockerfile จัดการให้แล้ว ถ้า deploy แบบอื่นให้รัน `npm run build` แล้วรันจากโฟลเดอร์โปรเจกต์ |
