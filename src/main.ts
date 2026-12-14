@@ -9,7 +9,9 @@ async function bootstrap() {
     // `configureApp` registers the parsers itself, with a small body limit.
     bodyParser: false,
   });
-  configureApp(app, { staticAssets: true });
+  // On Vercel, files in `public/` are served by the CDN before the function
+  // runs, so leave the static middleware out there.
+  configureApp(app, { staticAssets: !process.env.VERCEL });
   app.enableShutdownHooks();
   await app.listen(process.env.PORT ?? 3000);
   console.log(

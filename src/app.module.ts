@@ -19,6 +19,11 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
+// Vercel runs the app as a serverless function: there is no long-lived
+// process, so an in-process cron would fire irregularly or not at all. The
+// reminder queue still works; schedule it externally on serverless.
+const schedulerModules = process.env.VERCEL ? [] : [ScheduleModule.forRoot()];
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
@@ -41,8 +46,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
     AuthorizationModule.forRoot(),
-    // Cron jobs for the reminder queue.
-    ScheduleModule.forRoot(),
+    // Cron jobs for the reminder queue (skipped on serverless).
+    ...schedulerModules,
     // A blunt global limit; the auth routes add tighter ones.
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 240 }]),
     AuthModule,

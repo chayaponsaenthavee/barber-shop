@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# Vercel CLI link (.vercel/project.json)
+/.vercel
+
 # agent/tool runtime state (local only)
 /.github/modernize/
 /.agents/

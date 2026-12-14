@@ -1,7 +1,8 @@
 # ขึ้น GitHub และ deploy
 
 คู่มือนี้พาไปตั้งแต่ `git init` จนเว็บออนไลน์จริง — เลือกใช้ทางเดียวในหัวข้อ deploy
-ก็พอ (Render เป็นทางที่สั้นที่สุด) ทุกคำสั่งเขียนให้ใช้ได้บน Windows PowerShell
+ก็พอ (อยากได้ URL เร็ว ๆ ใช้ **Vercel** หัวข้อ 3.2, อยากได้ SQLite ไฟล์เดียวจบใช้
+**Render** หัวข้อ 3.1) ทุกคำสั่งเขียนให้ใช้ได้บน Windows PowerShell
 
 > ก่อนขึ้น GitHub ตรวจว่า `.env` (มี `JWT_SECRET` จริง) และ `data/app.db` ไม่ถูก commit
 > `.gitignore` กันไว้ให้แล้ว — `git status` ต้องไม่เห็นสองอย่างนี้
@@ -81,6 +82,7 @@ git push
 | `BOOKING_HORIZON_DAYS` | ไม่ | `60` |
 | `CANCEL_CUTOFF_HOURS` | ไม่ | `2` |
 | `OBSERVE_APP_KEY` / `OBSERVE_APP_SECRET` | ไม่ | จาก `npx @nestjs/observe link` |
+| `VERCEL` | ไม่ | Vercel ใส่ `1` ให้เอง — อย่าตั้งในเครื่อง (แอปจะไม่โหลด cron และบังคับให้ใช้ Turso) |
 
 สร้าง `JWT_SECRET` แบบสุ่ม:
 
@@ -97,6 +99,7 @@ openssl rand -base64 48
 
 | ทาง | ฐานข้อมูล | ค่าใช้จ่าย | เหมาะกับ |
 | --- | --- | --- | --- |
+| Vercel | Turso (libSQL Cloud) | ฟรี (Hobby) | อยากได้ URL เร็ว ๆ / แชร์เดโม (serverless) |
 | Render + Blueprint (`render.yaml`) | ไฟล์ SQLite บน persistent disk | มีค่า plan + disk | อยากได้เว็บออนไลน์เร็ว ไม่ดูแลเซิร์ฟเวอร์ |
 | Render free + Turso | Turso (libSQL Cloud) | ฟรี | เดโม/ทดลอง |
 | Fly.io + volume | ไฟล์ SQLite บน volume | ตาม usage | อยากคุม region/เครื่องเล็ก |
@@ -105,7 +108,7 @@ openssl rand -base64 48
 
 **ข้อจำกัดสำคัญ:** ฐานข้อมูลเป็นไฟล์ SQLite → ต้องมี disk/volume ที่ไม่หายเมื่อ redeploy
 และควรมี **1 instance** เท่านั้น (migration รันอัตโนมัติตอนบูต และไฟล์เดียวเขียนพร้อมกันหลายเครื่องไม่ได้)
-ถ้าอยากสเกลหลาย instance ให้เปลี่ยนไป Turso แล้วชี้ `DATABASE_URL` เป็น `libsql://…`
+ถ้าอยากสเกลหลาย instance หรือ deploy บน Vercel ให้เปลี่ยนไป Turso แล้วชี้ `DATABASE_URL` เป็น `libsql://…`
 
 ### 3.1 Render (แนะนำ)
 
@@ -147,7 +150,7 @@ repo มี Blueprint 2 แบบ เลือกตาม plan ของบั�
 
 **แบบฟรี (Turso) — ต้องสร้างฐานข้อมูลก่อน**
 
-1. สร้าง Turso database ตามหัวข้อ 3.4 แล้วจด `libsql://…` กับ token
+1. สร้าง Turso database ตามหัวข้อ 3.5 แล้วจด `libsql://…` กับ token
 2. Render Dashboard → **New** → **Blueprint** → เลือก repo
 3. ในหน้า setup ตั้ง **Blueprint Path** เป็น `render.free.yaml`
 4. Render จะถามค่า `DATABASE_URL` และ `DATABASE_AUTH_TOKEN` — ใส่ค่าจากข้อ 1
@@ -167,13 +170,97 @@ repo มี Blueprint 2 แบบ เลือกตาม plan ของบั�
      `BUSINESS_TIMEZONE=Asia/Bangkok`
 4. สร้าง service แล้วรอ deploy
 5. seed ครั้งแรก (ถ้า `initialDeployHook` ไม่ทำงาน): Render → service → **Shell** →
-   `node dist/db/seed.js` (ถ้า plan ฟรีไม่มี Shell ให้รัน seed จากเครื่องตัวเองชี้ไป Turso ตามหัวข้อ 3.4)
+   `node dist/db/seed.js` (ถ้า plan ฟรีไม่มี Shell ให้รัน seed จากเครื่องตัวเองชี้ไป Turso ตามหัวข้อ 3.5)
 
-> Vercel ไม่เหมาะกับโปรเจกต์นี้: มันรันแบบ serverless ไม่มีดิสก์ถาวรให้ SQLite
-> และ cron แจ้งเตือน/WebSocket จะทำงานไม่เหมือนเซิร์ฟเวอร์จริง — ใช้ Render/VPS/Fly ตามคู่มือนี้
+### 3.2 Vercel (serverless + Turso)
 
+Vercel รันแอปเป็น **serverless function** ไม่มีโปรเซสที่รันค้าง และไม่มีดิสก์ถาวร
+โค้ดแอปใช้ได้เลย แต่ **ฐานข้อมูลต้องเป็น Turso** (`libsql://…`) ไม่ใช่ไฟล์ SQLite
+repo นี้เตรียม [`vercel.json`](../vercel.json) ไว้แล้ว:
 
-### 3.2 Fly.io
+- `framework: "nestjs"` + entrypoint `src/main.ts` (Vercel ตรวจจับ NestJS เอง)
+- `buildCommand: "npm run build"` และ `outputDirectory: null` — กันค่าเก่าใน dashboard
+  ที่ทำให้ build พัง
+- ให้ Vercel เสิร์ฟไฟล์ใน `public/` ผ่าน CDN (ไม่ผ่าน Nest)
+- `functions["src/main.ts"].includeFiles = "drizzle/**"` เพื่อให้ migration รันได้ตอน cold start
+- ใส่ security headers (CSP ฯลฯ) ให้ไฟล์ static ที่ไม่ได้ผ่าน Nest
+
+`.vercelignore` ตัด `data/`, `.env`, `bruno/`, `test/` ออกจาก upload — ฐานข้อมูลกับ secret
+ในเครื่องจะไม่หลุดขึ้นไป
+
+> ถ้าเคย import โปรเจกต์นี้เข้า Vercel แล้ว deploy ไม่ผ่าน ให้แก้ค่าตามหัวข้อนี้ก่อน
+> หรือลบโปรเจกต์แล้ว import ใหม่ เพื่อไม่ให้ค่า Output Directory เดิมค้างอยู่
+
+**ขั้นที่ 1 — สร้าง Turso แล้ว seed ครั้งเดียว**
+
+ทำตามหัวข้อ 3.5 (Turso) ให้ได้ `libsql://…` กับ token
+แล้วรันจากเครื่อง (migration + admin + ข้อมูลตัวอย่าง):
+
+```powershell
+$env:DATABASE_URL = "libsql://appointment-booking-<org>.turso.io"
+$env:DATABASE_AUTH_TOKEN = "<token>"
+npm run build
+node dist/db/seed.js
+```
+
+(หรือใส่สองค่านี้ใน `.env` แล้วรัน `npm run db:seed` — รันซ้ำได้ ไม่สร้างข้อมูลซ้ำ)
+
+**ขั้นที่ 2 — import เข้า Vercel**
+
+1. [vercel.com/new](https://vercel.com/new) → **Import Git Repository** → เลือก repo นี้
+2. Framework Preset: **NestJS** (ถ้าเป็น Other ให้เปลี่ยนเป็น NestJS)
+3. Root Directory: เว้นว่าง (`.`)
+4. Build Command: **เว้นว่าง** (`vercel.json` กำหนด `npm run build` ไว้แล้ว)
+5. Output Directory: **เว้นว่าง** (`vercel.json` ตั้งเป็น auto) — ถ้าเคยเปิด Override
+   แล้วใส่ `dist` ต้องปิด Override หรือล้างช่องนี้ ไม่งั้น build จะพังด้วย
+   `No entrypoint found in output directory "dist"`
+6. Install Command: เว้นว่าง
+7. เพิ่ม Environment Variables (เลือก **Production** และ **Preview**):
+
+   | ตัวแปร | ค่า |
+   | --- | --- |
+   | `DATABASE_URL` | `libsql://…` จาก Turso |
+   | `DATABASE_AUTH_TOKEN` | token จาก `turso db tokens create` |
+   | `JWT_SECRET` | สุ่มใหม่ ≥ 32 bytes (ห้ามใช้ค่า dev) |
+   | `BUSINESS_TIMEZONE` | `Asia/Bangkok` (ไม่ใส่ก็ได้) |
+
+8. **Deploy** แล้วรอ build เสร็จ
+
+**ขั้นที่ 3 — เปิดให้คนนอกเข้าได้**
+
+ถ้าเปิด URL แล้วเด้งไป `vercel.com/sso-api` แปลว่า **Deployment Protection** เปิดอยู่:
+
+> Project → **Settings** → **Deployment Protection** → **Vercel Authentication** → **Disabled** → Save
+
+จากนั้นเปิด `/health` ต้องได้ `database: up`, เปิด `/` ต้องเห็นหน้าเว็บ,
+ล็อกอิน `admin@example.com` / `admin12345` แล้ว **เปลี่ยนรหัสผ่านทันที**
+
+**ข้อจำกัดบน Vercel**
+
+- **ไม่มี SQLite ไฟล์ถาวร** — ข้อมูลทั้งหมดอยู่ที่ Turso (ค่า `DATABASE_URL=file:…` จะถูกปฏิเสธตั้งแต่บูต)
+- **cron แจ้งเตือนในโปรเซสถูกปิด** (`ScheduleModule` ไม่ถูกโหลดบน Vercel) —
+  คิวแจ้งเตือนยังดูได้ที่ `/admin/reminders` แต่จะไม่ถูกส่งอัตโนมัติ
+  ถ้าต้องการเตือนจริงให้ใช้ Render/VPS/Fly (โปรเซสยาว) หรือเพิ่ม endpoint + Vercel Cron
+  (Hobby ได้วันละครั้ง, Pro ถี่ขึ้น) หรือ external cron
+- **cold start** — คำขอแรกหลังไม่มีคนใช้อาจช้า 1–3 วินาที (รวมเวลาเชื่อม Turso)
+  ตั้ง region ของ function ให้ใกล้ฐานข้อมูล (Settings → Functions → Region)
+- **Function bundle จำกัด 250 MB** — โปรเจกต์นี้ยังห่างจากเพดานมาก
+
+**ถ้า deploy บน Vercel ไม่ผ่าน**
+
+| อาการ | สาเหตุ | ทางแก้ |
+| --- | --- | --- |
+| เปิดเว็บแล้ว `404: NOT_FOUND` | ยังไม่ deploy commit ล่าสุด / Root Directory หรือ Framework ผิด | Redeploy, ตั้ง Root `.` และ Framework เป็น NestJS |
+| เด้งไป `vercel.com/sso-api` | Deployment Protection เปิด | Settings → Deployment Protection → Disabled |
+| Build error `No entrypoint found in output directory "dist"` | Output Directory ตั้งเป็น `dist` | ลบให้เว้นว่าง แล้ว Redeploy |
+| Build error `No entrypoint found` | ไม่พบ `src/main.ts` หรือเลือก Framework ผิด | ตรวจ Root Directory และ Framework Preset |
+| 500 / `FUNCTION_INVOCATION_FAILED` | env ไม่ครบ หรือต่อฐานข้อมูลไม่ได้ | ดู **Runtime Logs** แล้วเช็ก env กับ Turso token |
+| `Invalid environment variables: DATABASE_URL` | ยังใช้ `file:…` บน Vercel | เปลี่ยนเป็น `libsql://…` + token |
+| `Invalid environment variables: JWT_SECRET` | secret สั้นกว่า 32 bytes | สุ่มใหม่ |
+| ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed ฐานข้อมูล Turso | รัน seed ตามขั้นที่ 1 |
+| แก้ env แล้วค่าไม่เปลี่ยน | deployment เก่ายังใช้ค่าเดิม | กด Redeploy หลังแก้ env |
+
+### 3.3 Fly.io
 
 ```powershell
 fly launch --no-deploy          # สร้าง fly.toml (ตอบชื่อ app/region เอง)
@@ -204,7 +291,7 @@ fly ssh console -C "node dist/db/seed.js"
   destination = "/app/data"
 ```
 
-### 3.3 VPS + Docker Compose
+### 3.4 VPS + Docker Compose
 
 บนเซิร์ฟเวอร์ (Ubuntu + Docker ติดตั้งแล้ว):
 
@@ -233,9 +320,10 @@ Caddy ขอ certificate ให้เอง และส่ง `X-Forwarded-For`
 docker compose cp app:/app/data/app.db ./backup/app-$(date +%F).db
 ```
 
-### 3.4 Turso (ฐานข้อมูล managed ใช้กับ free plan)
+### 3.5 Turso (ฐานข้อมูล managed ใช้กับ free plan)
 
-ถ้ายังไม่มี CLI (Windows ต้องมี WSL ก่อน):
+ถ้ายังไม่มี CLI (Windows ต้องมี WSL ก่อน — หรือสร้างฐานข้อมูลผ่านหน้าเว็บ
+[turso.com](https://turso.com) แล้วกด **Create Token** เอา URL/token ได้เลย):
 
 ```powershell
 wsl                                  # เข้า WSL
@@ -261,7 +349,7 @@ npm run build
 node dist/db/seed.js
 ```
 
-### 3.5 ทดสอบ Docker ในเครื่องก่อน deploy
+### 3.6 ทดสอบ Docker ในเครื่องก่อน deploy
 
 ```powershell
 Copy-Item .env.example .env    # ถ้ายังไม่มี แล้วแก้ JWT_SECRET
@@ -299,7 +387,7 @@ npx @usebruno/cli run -r --env prod
 | ข้อมูลหายทุกครั้งที่ deploy | ไม่มี disk/volume หรือใช้ free plan ที่ disk เป็นของชั่วคราว → ผูก disk ที่ `/app/data` หรือย้ายไป Turso |
 | deploy แล้ว 502 / connection refused | แอปไม่ได้ฟัง `PORT` ที่ platform ให้ — อย่า hardcode 3000 ใน platform ที่ส่ง `PORT` มา (Docker ภายในยังใช้ 3000) |
 | `/health` ไม่ผ่าน แต่เว็บเปิดได้ | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` — image นี้มี `docker-entrypoint.sh` ที่ chown `/app/data` แล้วลดสิทธิ์เป็น user `node` ให้เอง ถ้าแก้ Dockerfile เองอย่าลบ entrypoint |
-| เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.4 |
+| เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.5 |
 | เปิด URL แล้ว `Not Found` | service ยัง deploy ไม่สำเร็จ หรือ free instance ถูก suspend → ดู Events/Logs แล้ว redeploy |
 | ต้องรัน migration เองไหม | ไม่ ต้อง — `src/db/database.module.ts` รันตอนบูต (ดังนั้นควรมี instance เดียว) |
 | ล็อกอินเก่าใช้ไม่ได้หลัง deploy | `JWT_SECRET` เปลี่ยน (ปกติ) — ผู้ใช้ล็อกอินใหม่ หรือคง secret เดิมไว้ |

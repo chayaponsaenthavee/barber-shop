@@ -1,0 +1,10 @@
+# Never upload local data or secrets to a deployment.
+data/
+.env
+.env.*
+*.tsbuildinfo
+bruno-report.json
+
+# Local API collection and tests are not needed at build or runtime.
+bruno/
+test/

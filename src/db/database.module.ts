@@ -9,6 +9,8 @@ import * as schema from './schema.js';
 
 export type Database = LibSQLDatabase<typeof schema>;
 
+// `vercel.json` adds this folder to the serverless function bundle, so the
+// same boot-time migration works on Vercel as it does locally.
 const migrationsFolder = resolve(import.meta.dirname, '../../drizzle');
 
 @Module({

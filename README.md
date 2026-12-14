@@ -249,11 +249,14 @@ npm run start:prod    # รันไฟล์ build
 
 ## Production
 
-> วิธี push GitHub, deploy บน Render/Fly/VPS/Turso และ checklist หลัง deploy:
+> วิธี push GitHub, deploy บน Vercel/Render/Fly/VPS/Turso และ checklist หลัง deploy:
 > [`docs/DEPLOY.md`](docs/DEPLOY.md)
 
 - ตั้ง `JWT_SECRET` ที่แข็งแรง และ `DATABASE_URL` ชี้ไฟล์ที่สำรองข้อมูล
   (หรือ `libsql://…` + `DATABASE_AUTH_TOKEN` เมื่อใช้ Turso)
+- **Vercel:** ใช้ Turso (ไม่มีดิสก์ถาวร) — `vercel.json` ตั้ง framework เป็น NestJS,
+  เสิร์ฟ `public/` ผ่าน CDN และรวม `drizzle/` ไว้ใน function แล้ว
+  (cron แจ้งเตือนในโปรเซสจะไม่ทำงานบน serverless)
 - Render: Blueprint `render.yaml` (paid + disk 1 GB) หรือ `render.free.yaml` (free + Turso)
   — ทั้งคู่ seed ข้อมูลครั้งแรกให้อัตโนมัติ
 - Docker: `docker compose up --build` แล้ว `docker compose run --rm app node dist/db/seed.js`
