@@ -7,10 +7,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Security headers for every response. The UI is a same-origin static app, so
- * the policy can stay strict: no third-party scripts, no inline scripts, and
- * no framing. API responses are marked `no-store` so shared caches never keep
- * a token or somebody's bookings.
+- Security headers for every response. The UI is a same-origin static app, so
+- the policy can stay strict: no third-party scripts, no inline scripts, and
+- no framing. API responses are marked `no-store` so shared caches never keep
+- a token or somebody's bookings.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
@@ -67,10 +67,10 @@ export interface AppSetupOptions {
 }
 
 /**
- * Everything that turns the Nest container into this app: security headers,
- * validation, body limits, proxy trust and the static UI. `main.ts` and the
- * e2e test both call it, so a test exercises the same middleware the server
- * runs.
+- Everything that turns the Nest container into this app: security headers,
+- validation, body limits, proxy trust and the static UI. `main.ts` and the
+- e2e test both call it, so a test exercises the same middleware the server
+- runs.
  */
 export function configureApp(
   app: INestApplication,
@@ -96,7 +96,7 @@ export function configureApp(
 
   if (staticAssets) {
     // The booking and admin screens are a small static app in public/.
-    express.useStaticAssets(resolve(import.meta.dirname, '../public'), {
+    express.useStaticAssets(resolve(process.cwd(), 'public'), {
       etag: true,
       maxAge: process.env.NODE_ENV === 'production' ? '1h' : 0,
       index: 'index.html',
