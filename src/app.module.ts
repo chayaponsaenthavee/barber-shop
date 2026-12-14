@@ -4,7 +4,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { createObserveModule } from '@nestjs/observe';
 import { ScheduleModule } from '@nestjs/schedule';
-import { AppController } from './app.controller.js';
+import { AppController, WebController } from './app.controller.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BookingsModule } from './bookings/bookings.module.js';
@@ -66,7 +66,7 @@ const schedulerModules = process.env.VERCEL ? [] : [ScheduleModule.forRoot()];
       }),
     }),
   ],
-  controllers: [AppController],
+  controllers: [AppController, WebController],
   providers: [],
 })
 export class AppModule {}

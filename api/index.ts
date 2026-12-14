@@ -14,7 +14,7 @@ async function getServer() {
       instrument: ObserveInstrument,
       bodyParser: false,
     });
-    configureApp(app, { staticAssets: true });
+    configureApp(app, { staticAssets: false });
     await app.init();
     server = app.getHttpAdapter().getInstance();
   }
