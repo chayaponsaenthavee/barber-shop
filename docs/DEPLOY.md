@@ -181,8 +181,8 @@ repo นี้เตรียม [`vercel.json`](../vercel.json) และ handl
 - `buildCommand: "npm run vercel-build"` = `nest build` + migrate + seed กับ Turso
   **ตอน build** (function ไม่มีโฟลเดอร์ `drizzle/` จึงไม่รัน migration ตอน request)
 - `outputDirectory: null` — กันค่าเก่าใน dashboard ที่ทำให้ build พัง
-- `functions["api/index.mjs"].includeFiles = "{dist,public}/**"` ให้ function โหลด Nest app และหน้าเว็บ (`public/index.html`) ได้
-- `rewrites` ส่งเฉพาะ path ที่ไม่มีนามสกุลไฟล์ (เช่น `/`, `/health`, `/bookings/...`) เข้า `/api/index` ส่วนไฟล์ static (`/app.js`, `/styles.css`) ให้ Vercel CDN เสิร์ฟเอง
+- `functions["api/index.mjs"].includeFiles = "dist/**"` ให้ function โหลด Nest app ที่ build แล้ว (`vercel-build` ก๊อป `public/` ไปไว้ใน `dist/public` ด้วย เผื่อ handler ต้องอ่าน)
+- `rewrites` ส่งเฉพาะ path ของ API (`/api/*`, `/auth/*`, `/bookings/*`, `/services/*`, `/resources/*`, `/admin/*`, `/health*`) เข้า `/api/index` ส่วนหน้าเว็บ `/` และไฟล์ static (`/app.js`, `/styles.css`) ให้ Vercel CDN เสิร์ฟเอง
 - ใส่ security headers (CSP ฯลฯ) ให้ไฟล์ static ที่ไม่ได้ผ่าน Nest
 
 > ทำไมไม่ใช้ `framework: "nestjs"`: preset นั้นสร้าง wrapper แบบ CommonJS (`require`)
