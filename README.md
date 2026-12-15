@@ -8,7 +8,7 @@
 - **Database:** SQLite ผ่าน [`@nestjs/drizzle`](https://docs.nestjs.com/data/drizzle) + `@libsql/client`
   (ไฟล์ `data/app.db` ไม่ต้องติดตั้งเซิร์ฟเวอร์) — migration รันอัตโนมัติตอนบูต
 - **Auth:** [`@nestjs/authentication`](https://docs.nestjs.com/security/authentication) — JWT access token (15 นาที)
-  + refresh token แบบหมุน (single-use, อายุ 30 วัน/สูงสุด 90 วัน) เก็บในฐานข้อมูล
+  - refresh token แบบหมุน (single-use, อายุ 30 วัน/สูงสุด 90 วัน) เก็บในฐานข้อมูล
 - **สิทธิ์:** [`@nestjs/authorization`](https://docs.nestjs.com/security/authorization) — policy `AdminPolicy`
 - **Validation:** Zod ผ่าน `StandardSchemaValidationPipe` (`@Body({ schema })`, `@Query({ schema })`)
 - **เวลา:** เก็บเป็น UTC ทั้งหมด แต่คิดช่องเวลาตามเขตเวลาร้าน (`BUSINESS_TIMEZONE`)
@@ -30,8 +30,8 @@ npm run start:dev           # http://localhost:3000
 
 ข้อมูลตัวอย่างจาก seed:
 
-| บทบาท | อีเมล | รหัสผ่าน |
-| --- | --- | --- |
+| บทบาท | อีเมล                | รหัสผ่าน       |
+| ----- | ------------------- | ------------ |
 | admin | `admin@example.com` | `admin12345` |
 
 บริการ: ตัดผมชาย (30 นาที), สระ + เป่า (45 นาที), ทำสีผม (120 นาที) — ช่าง: ช่างหนึ่ง, ช่างสอง
@@ -51,17 +51,17 @@ npm run start:dev           # http://localhost:3000
 
 ## Environment variables
 
-| ตัวแปร | ค่าเริ่มต้น | ความหมาย |
-| --- | --- | --- |
-| `DATABASE_URL` | `file:./data/app.db` | ไฟล์ SQLite, `:memory:` ในเทสต์ หรือ `libsql://…` ของ Turso |
-| `DATABASE_AUTH_TOKEN` | — | token ของ Turso/libSQL Cloud (ไม่ต้องใส่เมื่อใช้ `file:`) |
-| `JWT_SECRET` | — (จำเป็น) | คีย์เซ็น JWT อย่างน้อย 32 bytes |
-| `BUSINESS_TIMEZONE` | `Asia/Bangkok` | เขตเวลาของเวลาทำการ |
-| `BUSINESS_OPEN` / `BUSINESS_CLOSE` | `09:00` / `18:00` | เวลาทำการ (นาฬิกาในเขตเวลาข้างบน) |
-| `SLOT_MINUTES` | `15` | ขนาดช่องเวลา และตัวคูณของระยะเวลาบริการ |
-| `BOOKING_HORIZON_DAYS` | `60` | จองล่วงหน้าได้กี่วัน |
-| `CANCEL_CUTOFF_HOURS` | `2` | ลูกค้ายกเลิกได้ก่อนนัดอย่างน้อยกี่ชั่วโมง (admin ยกเลิกได้เสมอ) |
-| `PORT` | `3000` | พอร์ต |
+| ตัวแปร                              | ค่าเริ่มต้น              | ความหมาย                                                 |
+| ---------------------------------- | -------------------- | -------------------------------------------------------- |
+| `DATABASE_URL`                     | `file:./data/app.db` | ไฟล์ SQLite, `:memory:` ในเทสต์ หรือ `libsql://…` ของ Turso |
+| `DATABASE_AUTH_TOKEN`              | —                    | token ของ Turso/libSQL Cloud (ไม่ต้องใส่เมื่อใช้ `file:`)      |
+| `JWT_SECRET`                       | — (จำเป็น)            | คีย์เซ็น JWT อย่างน้อย 32 bytes                               |
+| `BUSINESS_TIMEZONE`                | `Asia/Bangkok`       | เขตเวลาของเวลาทำการ                                      |
+| `BUSINESS_OPEN` / `BUSINESS_CLOSE` | `09:00` / `18:00`    | เวลาทำการ (นาฬิกาในเขตเวลาข้างบน)                          |
+| `SLOT_MINUTES`                     | `15`                 | ขนาดช่องเวลา และตัวคูณของระยะเวลาบริการ                      |
+| `BOOKING_HORIZON_DAYS`             | `60`                 | จองล่วงหน้าได้กี่วัน                                           |
+| `CANCEL_CUTOFF_HOURS`              | `2`                  | ลูกค้ายกเลิกได้ก่อนนัดอย่างน้อยกี่ชั่วโมง (admin ยกเลิกได้เสมอ)        |
+| `PORT`                             | `3000`               | พอร์ต                                                     |
 
 ## API
 
@@ -71,41 +71,41 @@ npm run start:dev           # http://localhost:3000
 สาธารณะ (ไม่ต้องล็อกอิน): `GET /api`, `GET /health`, `GET /services`, `GET /resources`,
 `GET /bookings/availability`, `POST /auth/*`
 
-| Method | Path | สิทธิ์ | คำอธิบาย |
-| --- | --- | --- | --- |
-| POST | `/auth/sign-up` | สาธารณะ | สมัครสมาชิก (role `customer`) → คืน user + tokens |
-| POST | `/auth/sign-in` | สาธารณะ | ล็อกอิน → `{ user, accessToken, refreshToken, expiresIn }` |
-| POST | `/auth/refresh` | สาธารณะ | แลก refresh token เป็นชุดใหม่ (ใช้ซ้ำ = 401 และยกเลิกทั้ง family) |
-| POST | `/auth/sign-out` | สาธารณะ | ยกเลิก refresh token (204) |
-| POST | `/auth/sign-out-all` | ล็อกอิน | ออกจากระบบทุกอุปกรณ์ของบัญชีนี้ (204) |
-| PATCH | `/auth/password` | ล็อกอิน | เปลี่ยนรหัสผ่าน `{ currentPassword, newPassword }` → ชุด token ใหม่ + ยกเลิกอุปกรณ์อื่น |
-| GET | `/auth/me` | ล็อกอิน | ผู้ใช้ปัจจุบัน |
-| GET | `/services` | สาธารณะ | รายการบริการที่เปิดใช้งาน |
-| POST | `/services` | admin | เพิ่มบริการ |
-| PATCH | `/services/:id` | admin | แก้ชื่อ/ระยะเวลา/ราคา หรือเปิด-ปิดบริการ |
-| GET | `/resources` | สาธารณะ | รายการช่าง/ห้อง/เก้าอี้ |
-| POST | `/resources` | admin | เพิ่มช่าง/ห้อง |
-| GET | `/resources/:id/schedule` | admin | ตารางงานรายสัปดาห์ + วันลา |
-| PUT | `/resources/:id/schedule` | admin | ตั้งตารางงาน (หรือ `followBusinessHours: true`) |
-| POST | `/resources/:id/days-off` | admin | เพิ่มวันลา `{ day, reason? }` |
-| DELETE | `/resources/:id/days-off/:day` | admin | ลบวันลา |
-| GET | `/bookings/availability?serviceId=1&resourceId=1&date=2026-12-15` | สาธารณะ | ช่องเวลาว่าง (ISO UTC) พร้อม `closed`/`reason`/`windows` |
-| GET | `/bookings` | ล็อกอิน | การจองของฉัน |
-| POST | `/bookings` | ล็อกอิน | จอง `{ serviceId, resourceId, startAt }` |
-| DELETE | `/bookings/:id` | เจ้าของ/admin | ยกเลิกการจอง (คืนช่องเวลา) |
-| GET | `/admin/bookings?date=2026-12-15` | admin | การจองทั้งวัน (default = วันนี้) |
-| PATCH | `/admin/bookings/:id` | admin | ปิดงาน `{ status: "completed" \| "no_show" }` (คืนช่องเวลา) |
-| GET | `/admin/services` | admin | บริการทั้งหมด (รวมที่ปิดอยู่) |
-| GET | `/admin/resources` | admin | ช่างทั้งหมด (รวมที่ปิดอยู่) |
-| GET | `/admin/closures` | admin | วันหยุดร้านที่ตั้งไว้ |
-| POST | `/admin/closures` | admin | ปิดร้านทั้งวัน `{ day, reason? }` |
-| DELETE | `/admin/closures/:day` | admin | เปิดร้านอีกครั้ง |
-| GET | `/admin/reminders` | admin | คิวแจ้งเตือน 7 วันข้างหน้า |
-| GET | `/admin/audit-logs?limit=30&offset=0&action=&q=` | admin | ประวัติการทำงาน (กรองตาม action/คำค้น, แบ่งหน้าใน SQL) |
-| GET | `/admin/audit-logs/stats` | admin | ยอดรวม/วันนี้/จำนวนตาม action (GROUP BY ใน SQLite) |
-| GET | `/admin/customers?limit=20&offset=0&q=` | admin | รายชื่อลูกค้า + สถิติต่อคน (COUNT/SUM/CASE ใน SQL) |
-| GET | `/admin/customers/:id` | admin | ประวัติการจองทั้งหมด + กิจกรรมในระบบของลูกค้าคนนั้น |
-| GET | `/health` | สาธารณะ | liveness/readiness (ตรวจ DB) |
+| Method | Path                                                              | สิทธิ์          | คำอธิบาย                                                                      |
+| ------ | ----------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------- |
+| POST   | `/auth/sign-up`                                                   | สาธารณะ      | สมัครสมาชิก (role `customer`) → คืน user + tokens                               |
+| POST   | `/auth/sign-in`                                                   | สาธารณะ      | ล็อกอิน → `{ user, accessToken, refreshToken, expiresIn }`                     |
+| POST   | `/auth/refresh`                                                   | สาธารณะ      | แลก refresh token เป็นชุดใหม่ (ใช้ซ้ำ = 401 และยกเลิกทั้ง family)                    |
+| POST   | `/auth/sign-out`                                                  | สาธารณะ      | ยกเลิก refresh token (204)                                                    |
+| POST   | `/auth/sign-out-all`                                              | ล็อกอิน        | ออกจากระบบทุกอุปกรณ์ของบัญชีนี้ (204)                                               |
+| PATCH  | `/auth/password`                                                  | ล็อกอิน        | เปลี่ยนรหัสผ่าน `{ currentPassword, newPassword }` → ชุด token ใหม่ + ยกเลิกอุปกรณ์อื่น |
+| GET    | `/auth/me`                                                        | ล็อกอิน        | ผู้ใช้ปัจจุบัน                                                                     |
+| GET    | `/services`                                                       | สาธารณะ      | รายการบริการที่เปิดใช้งาน                                                         |
+| POST   | `/services`                                                       | admin        | เพิ่มบริการ                                                                     |
+| PATCH  | `/services/:id`                                                   | admin        | แก้ชื่อ/ระยะเวลา/ราคา หรือเปิด-ปิดบริการ                                            |
+| GET    | `/resources`                                                      | สาธารณะ      | รายการช่าง/ห้อง/เก้าอี้                                                           |
+| POST   | `/resources`                                                      | admin        | เพิ่มช่าง/ห้อง                                                                   |
+| GET    | `/resources/:id/schedule`                                         | admin        | ตารางงานรายสัปดาห์ + วันลา                                                      |
+| PUT    | `/resources/:id/schedule`                                         | admin        | ตั้งตารางงาน (หรือ `followBusinessHours: true`)                                 |
+| POST   | `/resources/:id/days-off`                                         | admin        | เพิ่มวันลา `{ day, reason? }`                                                   |
+| DELETE | `/resources/:id/days-off/:day`                                    | admin        | ลบวันลา                                                                       |
+| GET    | `/bookings/availability?serviceId=1&resourceId=1&date=2026-12-15` | สาธารณะ      | ช่องเวลาว่าง (ISO UTC) พร้อม `closed`/`reason`/`windows`                        |
+| GET    | `/bookings`                                                       | ล็อกอิน        | การจองของฉัน                                                                  |
+| POST   | `/bookings`                                                       | ล็อกอิน        | จอง `{ serviceId, resourceId, startAt }`                                     |
+| DELETE | `/bookings/:id`                                                   | เจ้าของ/admin | ยกเลิกการจอง (คืนช่องเวลา)                                                      |
+| GET    | `/admin/bookings?date=2026-12-15`                                 | admin        | การจองทั้งวัน (default = วันนี้)                                                   |
+| PATCH  | `/admin/bookings/:id`                                             | admin        | ปิดงาน `{ status: "completed" \| "no_show" }` (คืนช่องเวลา)                     |
+| GET    | `/admin/services`                                                 | admin        | บริการทั้งหมด (รวมที่ปิดอยู่)                                                        |
+| GET    | `/admin/resources`                                                | admin        | ช่างทั้งหมด (รวมที่ปิดอยู่)                                                          |
+| GET    | `/admin/closures`                                                 | admin        | วันหยุดร้านที่ตั้งไว้                                                                |
+| POST   | `/admin/closures`                                                 | admin        | ปิดร้านทั้งวัน `{ day, reason? }`                                                 |
+| DELETE | `/admin/closures/:day`                                            | admin        | เปิดร้านอีกครั้ง                                                                  |
+| GET    | `/admin/reminders`                                                | admin        | คิวแจ้งเตือน 7 วันข้างหน้า                                                         |
+| GET    | `/admin/audit-logs?limit=30&offset=0&action=&q=`                  | admin        | ประวัติการทำงาน (กรองตาม action/คำค้น, แบ่งหน้าใน SQL)                            |
+| GET    | `/admin/audit-logs/stats`                                         | admin        | ยอดรวม/วันนี้/จำนวนตาม action (GROUP BY ใน SQLite)                              |
+| GET    | `/admin/customers?limit=20&offset=0&q=`                           | admin        | รายชื่อลูกค้า + สถิติต่อคน (COUNT/SUM/CASE ใน SQL)                                  |
+| GET    | `/admin/customers/:id`                                            | admin        | ประวัติการจองทั้งหมด + กิจกรรมในระบบของลูกค้าคนนั้น                                   |
+| GET    | `/health`                                                         | สาธารณะ      | liveness/readiness (ตรวจ DB)                                                 |
 
 ### ตัวอย่าง
 
@@ -179,15 +179,15 @@ Refresh token เก็บในฐานข้อมูลเป็น SHA-256 
 
 ตาราง `audit_logs` เก็บประวัติแบบเพิ่มอย่างเดียว (ไม่มีการแก้/ลบจากแอป):
 
-| คอลัมน์ | ความหมาย |
-| --- | --- |
-| `actor_id` / `actor_email` / `actor_role` | ผู้ทำ (ว่างได้ เช่น ล็อกอินไม่สำเร็จ) |
-| `action` | ชื่อเหตุการณ์ เช่น `booking.create`, `auth.sign_in_failed` |
-| `entity_type` / `entity_id` | สิ่งที่ถูกกระทำ เช่น `booking` #12 |
-| `summary` | ข้อความภาษาไทยที่อ่านรู้เรื่อง |
-| `metadata` | JSON ค่า before/after หรือรายละเอียดเพิ่มเติม |
-| `ip` / `user_agent` | มาจากคำขอจริง |
-| `created_at` | epoch ms (UTC) |
+| คอลัมน์                                     | ความหมาย                                              |
+| ----------------------------------------- | ----------------------------------------------------- |
+| `actor_id` / `actor_email` / `actor_role` | ผู้ทำ (ว่างได้ เช่น ล็อกอินไม่สำเร็จ)                          |
+| `action`                                  | ชื่อเหตุการณ์ เช่น `booking.create`, `auth.sign_in_failed` |
+| `entity_type` / `entity_id`               | สิ่งที่ถูกกระทำ เช่น `booking` #12                          |
+| `summary`                                 | ข้อความภาษาไทยที่อ่านรู้เรื่อง                                |
+| `metadata`                                | JSON ค่า before/after หรือรายละเอียดเพิ่มเติม               |
+| `ip` / `user_agent`                       | มาจากคำขอจริง                                          |
+| `created_at`                              | epoch ms (UTC)                                        |
 
 สิ่งที่บันทึก: สมัคร/เข้าสู่ระบบ/เข้าสู่ระบบไม่สำเร็จ/ออกจากระบบ/ต่ออายุไม่สำเร็จ/
 เปลี่ยนรหัสผ่าน/ออกทุกอุปกรณ์, จอง/ยกเลิก/ปิดงานนัด, เพิ่ม/แก้บริการ, เพิ่มช่าง,
@@ -201,12 +201,12 @@ Refresh token เก็บในฐานข้อมูลเป็น SHA-256 
 
 แท็บ **ลูกค้า** ในหลังบ้านแสดงหนึ่งการ์ดต่อลูกค้า พร้อมตัวเลขที่คำนวณใน SQLite:
 
-| ตัวเลข | ที่มา |
-| --- | --- |
-| จำนวนครั้ง / เสร็จสิ้น / ไม่มา / ยกเลิก | `COUNT` + `SUM(CASE WHEN status …)` |
-| นัดถัดไป | `MIN(start_at)` ของนัด `confirmed` ที่ยังไม่ถึง |
-| ครั้งล่าสุด | `MAX(start_at)` ของนัด `completed` |
-| ยอดรวม | `SUM(price_cents)` ของนัด `completed` + `confirmed` |
+| ตัวเลข                            | ที่มา                                                |
+| -------------------------------- | -------------------------------------------------- |
+| จำนวนครั้ง / เสร็จสิ้น / ไม่มา / ยกเลิก | `COUNT` + `SUM(CASE WHEN status …)`                |
+| นัดถัดไป                           | `MIN(start_at)` ของนัด `confirmed` ที่ยังไม่ถึง          |
+| ครั้งล่าสุด                          | `MAX(start_at)` ของนัด `completed`                  |
+| ยอดรวม                           | `SUM(price_cents)` ของนัด `completed` + `confirmed` |
 
 กดการ์ดแล้วเรียก `GET /admin/customers/:id` ซึ่งคืนประวัติการจองทั้งหมด (ทุกสถานะ เรียงใหม่→เก่า)
 และกิจกรรม 50 รายการล่าสุดจาก `audit_logs` ของคนนั้น ค้นหาชื่อ/อีเมลด้วย `instr()` แบบ literal
@@ -254,9 +254,9 @@ npm run start:prod    # รันไฟล์ build
 
 - ตั้ง `JWT_SECRET` ที่แข็งแรง และ `DATABASE_URL` ชี้ไฟล์ที่สำรองข้อมูล
   (หรือ `libsql://…` + `DATABASE_AUTH_TOKEN` เมื่อใช้ Turso)
-- **Vercel:** ใช้ Turso (ไม่มีดิสก์ถาวร) — `vercel.json` ตั้ง framework เป็น NestJS
-  และ build (`vercel-build`) จะ migrate + seed ฐานข้อมูลให้; Vercel เสิร์ฟ `public/`
-  ผ่าน CDN (cron แจ้งเตือนในโปรเซสจะไม่ทำงานบน serverless)
+- **Vercel:** ใช้ Turso (ไม่มีดิสก์ถาวร) — `api/index.mjs` เป็น ESM handler (ไม่ใช้
+  NestJS preset เพื่อเลี่ยง CJS wrapper) และ `vercel-build` จะ migrate + seed
+  ฐานข้อมูลให้; Vercel เสิร์ฟ `public/` ผ่าน CDN (cron แจ้งเตือนในโปรเซสจะไม่ทำงาน)
 - Render: Blueprint `render.yaml` (paid + disk 1 GB) หรือ `render.free.yaml` (free + Turso)
   — ทั้งคู่ seed ข้อมูลครั้งแรกให้อัตโนมัติ
 - Docker: `docker compose up --build` แล้ว `docker compose run --rm app node dist/db/seed.js`

@@ -58,10 +58,10 @@ git push
 
 `.github/workflows/ci.yml` รันเมื่อ push เข้า `main` และเมื่อเปิด PR:
 
-| Job | ทำอะไร |
-| --- | --- |
-| `checks` | `npm ci` → `npm run lint` → `npm test` → `npm run test:e2e` → `npm run build` |
-| `api` | สร้าง `.env` ชั่วคราว + ฐานข้อมูลทิ้ง, build, seed, เปิดเซิร์ฟเวอร์จริง แล้วรัน Bruno (`npm run test:api`) |
+| Job      | ทำอะไร                                                                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `checks` | `npm ci` → `npm run lint` → `npm test` → `npm run test:e2e` → `npm run build`                                                              |
+| `api`    | สร้าง `.env` ชั่วคราว + ฐานข้อมูลทิ้ง, build, seed, เปิดเซิร์ฟเวอร์จริง แล้วรัน Bruno (`npm run test:api`)                                               |
 | `docker` | `docker build` image จริง แล้วรันพร้อม volume ที่ `/app/data` — จับปัญหาเฉพาะ Docker (dependency ตอน runtime, สิทธิ์ volume, entrypoint) ก่อนถึง Render |
 
 ดูผลที่แท็บ **Actions** ของ repo — ถ้าอยากกัน push ตรงเข้า `main`
@@ -69,20 +69,20 @@ git push
 
 ## 2. ตัวแปร environment สำหรับ production
 
-| ตัวแปร | จำเป็น | ค่าแนะนำ |
-| --- | --- | --- |
-| `JWT_SECRET` | **ใช่** | สุ่มใหม่ ห้ามใช้ค่าใน `.env` เครื่อง dev (≥ 32 bytes) |
-| `DATABASE_URL` | ใช่ | `file:./data/app.db` (มี disk) หรือ `libsql://…` (Turso) |
-| `DATABASE_AUTH_TOKEN` | เมื่อใช้ Turso | token จาก `turso db tokens create` |
-| `PORT` | ไม่ | platform ส่วนใหญ่ส่งมาให้ ปล่อยว่างได้ (Docker ใช้ 3000) |
-| `NODE_ENV` | ไม่ | `production` |
-| `BUSINESS_TIMEZONE` | ไม่ | `Asia/Bangkok` |
-| `BUSINESS_OPEN` / `BUSINESS_CLOSE` | ไม่ | `09:00` / `18:00` |
-| `SLOT_MINUTES` | ไม่ | `15` |
-| `BOOKING_HORIZON_DAYS` | ไม่ | `60` |
-| `CANCEL_CUTOFF_HOURS` | ไม่ | `2` |
-| `OBSERVE_APP_KEY` / `OBSERVE_APP_SECRET` | ไม่ | จาก `npx @nestjs/observe link` |
-| `VERCEL` | ไม่ | Vercel ใส่ `1` ให้เอง — อย่าตั้งในเครื่อง (แอปจะไม่โหลด cron และบังคับให้ใช้ Turso) |
+| ตัวแปร                                    | จำเป็น       | ค่าแนะนำ                                                                 |
+| ---------------------------------------- | ----------- | ----------------------------------------------------------------------- |
+| `JWT_SECRET`                             | **ใช่**      | สุ่มใหม่ ห้ามใช้ค่าใน `.env` เครื่อง dev (≥ 32 bytes)                           |
+| `DATABASE_URL`                           | ใช่          | `file:./data/app.db` (มี disk) หรือ `libsql://…` (Turso)                  |
+| `DATABASE_AUTH_TOKEN`                    | เมื่อใช้ Turso | token จาก `turso db tokens create`                                      |
+| `PORT`                                   | ไม่          | platform ส่วนใหญ่ส่งมาให้ ปล่อยว่างได้ (Docker ใช้ 3000)                        |
+| `NODE_ENV`                               | ไม่          | `production`                                                            |
+| `BUSINESS_TIMEZONE`                      | ไม่          | `Asia/Bangkok`                                                          |
+| `BUSINESS_OPEN` / `BUSINESS_CLOSE`       | ไม่          | `09:00` / `18:00`                                                       |
+| `SLOT_MINUTES`                           | ไม่          | `15`                                                                    |
+| `BOOKING_HORIZON_DAYS`                   | ไม่          | `60`                                                                    |
+| `CANCEL_CUTOFF_HOURS`                    | ไม่          | `2`                                                                     |
+| `OBSERVE_APP_KEY` / `OBSERVE_APP_SECRET` | ไม่          | จาก `npx @nestjs/observe link`                                          |
+| `VERCEL`                                 | ไม่          | Vercel ใส่ `1` ให้เอง — อย่าตั้งในเครื่อง (แอปจะไม่โหลด cron และบังคับให้ใช้ Turso) |
 
 สร้าง `JWT_SECRET` แบบสุ่ม:
 
@@ -97,14 +97,14 @@ openssl rand -base64 48
 
 ## 3. เลือกที่ deploy
 
-| ทาง | ฐานข้อมูล | ค่าใช้จ่าย | เหมาะกับ |
-| --- | --- | --- | --- |
-| Vercel | Turso (libSQL Cloud) | ฟรี (Hobby) | อยากได้ URL เร็ว ๆ / แชร์เดโม (serverless) |
-| Render + Blueprint (`render.yaml`) | ไฟล์ SQLite บน persistent disk | มีค่า plan + disk | อยากได้เว็บออนไลน์เร็ว ไม่ดูแลเซิร์ฟเวอร์ |
-| Render free + Turso | Turso (libSQL Cloud) | ฟรี | เดโม/ทดลอง |
-| Fly.io + volume | ไฟล์ SQLite บน volume | ตาม usage | อยากคุม region/เครื่องเล็ก |
-| VPS + Docker Compose | ไฟล์ SQLite บน volume | ค่า VPS | คุมเองทั้งหมด ใช้โดเมนตัวเอง |
-| รันในเครื่อง | `data/app.db` | ฟรี | ทดสอบ/ใช้ใน LAN |
+| ทาง                                | ฐานข้อมูล                       | ค่าใช้จ่าย         | เหมาะกับ                                 |
+| ---------------------------------- | ----------------------------- | --------------- | --------------------------------------- |
+| Vercel                             | Turso (libSQL Cloud)          | ฟรี (Hobby)      | อยากได้ URL เร็ว ๆ / แชร์เดโม (serverless) |
+| Render + Blueprint (`render.yaml`) | ไฟล์ SQLite บน persistent disk | มีค่า plan + disk | อยากได้เว็บออนไลน์เร็ว ไม่ดูแลเซิร์ฟเวอร์        |
+| Render free + Turso                | Turso (libSQL Cloud)          | ฟรี              | เดโม/ทดลอง                              |
+| Fly.io + volume                    | ไฟล์ SQLite บน volume          | ตาม usage       | อยากคุม region/เครื่องเล็ก                  |
+| VPS + Docker Compose               | ไฟล์ SQLite บน volume          | ค่า VPS          | คุมเองทั้งหมด ใช้โดเมนตัวเอง                 |
+| รันในเครื่อง                          | `data/app.db`                 | ฟรี              | ทดสอบ/ใช้ใน LAN                          |
 
 **ข้อจำกัดสำคัญ:** ฐานข้อมูลเป็นไฟล์ SQLite → ต้องมี disk/volume ที่ไม่หายเมื่อ redeploy
 และควรมี **1 instance** เท่านั้น (migration รันอัตโนมัติตอนบูต และไฟล์เดียวเขียนพร้อมกันหลายเครื่องไม่ได้)
@@ -114,10 +114,10 @@ openssl rand -base64 48
 
 repo มี Blueprint 2 แบบ เลือกตาม plan ของบัญชี:
 
-| ไฟล์ | Plan | ชื่อ service | ฐานข้อมูล | ใช้เมื่อ |
-| --- | --- | --- | --- | --- |
-| `render.yaml` | `starter` (เสียเงิน ~$7/เดือน) | `cm-nest-demo` | ไฟล์ SQLite บน disk 1 GB | มีบัตร/อยากได้ปุ่มเดียวจบ |
-| `render.free.yaml` | `free` | `cm-nest-demo-free` | Turso (libSQL Cloud) | ใช้ฟรี 100% (ทำ Turso ก่อน) |
+| ไฟล์                | Plan                        | ชื่อ service          | ฐานข้อมูล                 | ใช้เมื่อ                    |
+| ------------------ | --------------------------- | ------------------- | ----------------------- | ------------------------ |
+| `render.yaml`      | `starter` (เสียเงิน ~$7/เดือน) | `cm-nest-demo`      | ไฟล์ SQLite บน disk 1 GB | มีบัตร/อยากได้ปุ่มเดียวจบ      |
+| `render.free.yaml` | `free`                      | `cm-nest-demo-free` | Turso (libSQL Cloud)    | ใช้ฟรี 100% (ทำ Turso ก่อน) |
 
 ทั้งสองแบบมี `initialDeployHook` ที่รัน `node dist/db/seed.js` หลัง deploy แรกสำเร็จ
 (ถ้าไม่ทำงาน ให้ seed เองตามข้อ 5 ของ “ถ้า Blueprint ไม่ผ่าน” — รันซ้ำได้ ไม่สร้างข้อมูลซ้ำ)
@@ -131,11 +131,11 @@ repo มี Blueprint 2 แบบ เลือกตาม plan ของบั�
 2. ถ้า service ค้างสถานะพังอยู่ ให้ **Manual Deploy → Deploy latest commit** หลัง push โค้ดใหม่
    (Blueprint sync จะ redeploy ให้เองเมื่อไฟล์ Blueprint เปลี่ยน)
 
-| อาการตอน Apply/Deploy | สาเหตุ | ทางแก้ |
-| --- | --- | --- |
-| `persistent disks require a paid plan`, `payment method required` | ใช้ `render.yaml` (มี `disk`) บนบัญชีฟรี | ใช้ `render.free.yaml` + Turso ด้านล่าง หรือเพิ่ม payment method แล้วเลือก plan `starter` |
-| Deploy ขึ้นแต่ log มี `SQLITE_CANTOPEN` / `EACCES` ตอน migrate | disk ถูก mount เป็น root แต่ container รันเป็น user `node` | โค้ดชุดนี้แก้แล้วด้วย `docker-entrypoint.sh` (chown `/app/data` แล้วค่อยลดสิทธิ์) — ต้อง deploy commit ล่าสุด |
-| `Port scan timeout`, health check ไม่ผ่าน | Container ไม่ได้ฟัง `PORT` ที่ Render กำหนด (ปกติ 10000) | แอปอ่าน `process.env.PORT` อยู่แล้ว — **อย่า** ตั้ง `PORT` ใน Dashboard และอย่าแก้ Dockerfile ให้ hardcode |
+| อาการตอน Apply/Deploy                                             | สาเหตุ                                                 | ทางแก้                                                                                            |
+| ----------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `persistent disks require a paid plan`, `payment method required` | ใช้ `render.yaml` (มี `disk`) บนบัญชีฟรี                   | ใช้ `render.free.yaml` + Turso ด้านล่าง หรือเพิ่ม payment method แล้วเลือก plan `starter`                |
+| Deploy ขึ้นแต่ log มี `SQLITE_CANTOPEN` / `EACCES` ตอน migrate        | disk ถูก mount เป็น root แต่ container รันเป็น user `node` | โค้ดชุดนี้แก้แล้วด้วย `docker-entrypoint.sh` (chown `/app/data` แล้วค่อยลดสิทธิ์) — ต้อง deploy commit ล่าสุด   |
+| `Port scan timeout`, health check ไม่ผ่าน                           | Container ไม่ได้ฟัง `PORT` ที่ Render กำหนด (ปกติ 10000)    | แอปอ่าน `process.env.PORT` อยู่แล้ว — **อย่า** ตั้ง `PORT` ใน Dashboard และอย่าแก้ Dockerfile ให้ hardcode |
 
 **แบบเสียเงิน (disk)**
 
@@ -176,19 +176,19 @@ repo มี Blueprint 2 แบบ เลือกตาม plan ของบั�
 
 Vercel รันแอปเป็น **serverless function** ไม่มีโปรเซสที่รันค้าง และไม่มีดิสก์ถาวร
 โค้ดแอปใช้ได้เลย แต่ **ฐานข้อมูลต้องเป็น Turso** (`libsql://…`) ไม่ใช่ไฟล์ SQLite
-repo นี้เตรียม [`vercel.json`](../vercel.json) ไว้แล้ว:
+repo นี้เตรียม [`vercel.json`](../vercel.json) และ handler [`api/index.mjs`](../api/index.mjs) ไว้แล้ว:
 
-- `framework: "nestjs"` + entrypoint `src/main.ts` (Vercel ตรวจจับ NestJS เอง)
 - `buildCommand: "npm run vercel-build"` = `nest build` + migrate + seed กับ Turso
   **ตอน build** (function ไม่มีโฟลเดอร์ `drizzle/` จึงไม่รัน migration ตอน request)
 - `outputDirectory: null` — กันค่าเก่าใน dashboard ที่ทำให้ build พัง
-- ให้ Vercel เสิร์ฟไฟล์ใน `public/` ผ่าน CDN (ไม่ผ่าน Nest)
+- `functions["api/index.mjs"].includeFiles = "dist/**"` ให้ function โหลด Nest app ที่ build แล้ว
+- `rewrites` ส่งทุก request เข้า `/api` (ไฟล์ใน `public/` ถูกเสิร์ฟจาก CDN ก่อน rewrite)
 - ใส่ security headers (CSP ฯลฯ) ให้ไฟล์ static ที่ไม่ได้ผ่าน Nest
 
-> **ห้าม** ใส่ `"functions": { "src/main.ts": … }` ใน `vercel.json`: Vercel รับเฉพาะ key
-> ที่เป็นไฟล์ใน `api/` และจะฟ้อง
-> `The pattern "src/main.ts" defined in 'functions' doesn't match any Serverless Functions inside the 'api' directory.`
-> ปล่อยให้ NestJS preset จัดการ entrypoint เอง
+> ทำไมไม่ใช้ `framework: "nestjs"`: preset นั้นสร้าง wrapper แบบ CommonJS (`require`)
+> แต่โปรเจกต์นี้เป็น ESM และ NestJS 12 เป็น ESM-only จึงเกิด runtime error
+> `ERR_REQUIRE_ESM: require() of ES Module .../@nestjs/common/...` — handler
+> `api/index.mjs` จึงเป็น ESM ตรง ๆ (`export default`) แทน
 
 `.vercelignore` ตัด `data/`, `.env`, `bruno/`, `test/` ออกจาก upload — ฐานข้อมูลกับ secret
 ในเครื่องจะไม่หลุดขึ้นไป
@@ -213,21 +213,20 @@ node dist/db/seed.js
 **ขั้นที่ 2 — import เข้า Vercel**
 
 1. [vercel.com/new](https://vercel.com/new) → **Import Git Repository** → เลือก repo นี้
-2. Framework Preset: **NestJS** (ถ้าเป็น Other ให้เปลี่ยนเป็น NestJS)
+2. Framework Preset: **Other** (ไม่ต้องใช้ NestJS preset — repo มี `api/index.mjs` เป็น handler เอง)
 3. Root Directory: เว้นว่าง (`.`)
 4. Build Command: **เว้นว่าง** (`vercel.json` กำหนด `npm run vercel-build` ไว้แล้ว)
 5. Output Directory: **เว้นว่าง** (`vercel.json` ตั้งเป็น auto) — ถ้าเคยเปิด Override
-   แล้วใส่ `dist` ต้องปิด Override หรือล้างช่องนี้ ไม่งั้น build จะพังด้วย
-   `No entrypoint found in output directory "dist"`
+   แล้วใส่ `dist` ต้องปิด Override หรือล้างช่องนี้
 6. Install Command: เว้นว่าง
 7. เพิ่ม Environment Variables (เลือก **Production** และ **Preview**):
 
-   | ตัวแปร | ค่า |
-   | --- | --- |
-   | `DATABASE_URL` | `libsql://…` จาก Turso |
+   | ตัวแปร                 | ค่า                                 |
+   | --------------------- | ---------------------------------- |
+   | `DATABASE_URL`        | `libsql://…` จาก Turso             |
    | `DATABASE_AUTH_TOKEN` | token จาก `turso db tokens create` |
-   | `JWT_SECRET` | สุ่มใหม่ ≥ 32 bytes (ห้ามใช้ค่า dev) |
-   | `BUSINESS_TIMEZONE` | `Asia/Bangkok` (ไม่ใส่ก็ได้) |
+   | `JWT_SECRET`          | สุ่มใหม่ ≥ 32 bytes (ห้ามใช้ค่า dev)     |
+   | `BUSINESS_TIMEZONE`   | `Asia/Bangkok` (ไม่ใส่ก็ได้)           |
 
    > สองตัวแรกต้องใช้ได้ตอน **build** ด้วย (ไม่ใช่แค่ runtime) เพราะ build เป็นคน
    > migrate + seed ฐานข้อมูล
@@ -258,20 +257,20 @@ node dist/db/seed.js
 
 **ถ้า deploy บน Vercel ไม่ผ่าน**
 
-| อาการ | สาเหตุ | ทางแก้ |
-| --- | --- | --- |
-| เปิดเว็บแล้ว `404: NOT_FOUND` | ยังไม่ deploy commit ล่าสุด / Root Directory หรือ Framework ผิด | Redeploy, ตั้ง Root `.` และ Framework เป็น NestJS |
-| เด้งไป `vercel.com/sso-api` | Deployment Protection เปิด | Settings → Deployment Protection → Disabled |
-| Build error `No entrypoint found in output directory "dist"` | Output Directory ตั้งเป็น `dist` | ลบให้เว้นว่าง แล้ว Redeploy |
-| `The pattern "src/main.ts" defined in 'functions' doesn't match any Serverless Functions inside the 'api' directory` | `vercel.json` มี block `functions` ชี้ `src/main.ts` (Vercel รับเฉพาะ `api/`) | ใช้ `vercel.json` ใน repo ล่าสุด (ไม่มี `functions`) แล้ว Redeploy |
-| Build error `No entrypoint found` | ไม่พบ `src/main.ts` หรือเลือก Framework ผิด | ตรวจ Root Directory และ Framework Preset |
-| Build error `Vercel builds must use a hosted database` | ตอน build ยังใช้ `DATABASE_URL=file:…` | ตั้ง `DATABASE_URL=libsql://…` + `DATABASE_AUTH_TOKEN` ให้ scope Production/Preview |
-| Build error `URL_INVALID` / ต่อ Turso ไม่ได้ | token ผิด/หมดอายุ หรือ URL พิมพ์ผิด | สร้าง token ใหม่ (`turso db tokens create …`) แล้ว Redeploy |
-| 500 / `FUNCTION_INVOCATION_FAILED` | env ไม่ครบ หรือต่อฐานข้อมูลไม่ได้ | ดู **Runtime Logs** แล้วเช็ก env กับ Turso token |
-| `Invalid environment variables: DATABASE_URL` | ยังใช้ `file:…` บน Vercel | เปลี่ยนเป็น `libsql://…` + token |
-| `Invalid environment variables: JWT_SECRET` | secret สั้นกว่า 32 bytes | สุ่มใหม่ |
-| ล็อกอิน `admin@example.com` ไม่ได้ | build ไม่ได้ seed (env ไม่ครบตอน build) | ดู Build log ว่ามี `Created admin …` / `Seed complete.` หรือรัน `node dist/db/seed.js` จากเครื่องชี้ Turso |
-| แก้ env แล้วค่าไม่เปลี่ยน | deployment เก่ายังใช้ค่าเดิม | กด Redeploy หลังแก้ env |
+| อาการ                                                                                                                | สาเหตุ                                                                             | ทางแก้                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| เปิดเว็บแล้ว `404: NOT_FOUND`                                                                                           | ยังไม่ deploy commit ล่าสุด / Root Directory หรือ Framework ผิด                         | Redeploy, ตั้ง Root `.` และ Framework เป็น NestJS                                                    |
+| เด้งไป `vercel.com/sso-api`                                                                                           | Deployment Protection เปิด                                                         | Settings → Deployment Protection → Disabled                                                       |
+| Build error `No entrypoint found in output directory "dist"`                                                         | Output Directory ตั้งเป็น `dist`                                                     | ลบให้เว้นว่าง แล้ว Redeploy                                                                           |
+| `The pattern "src/main.ts" defined in 'functions' doesn't match any Serverless Functions inside the 'api' directory` | `vercel.json` เก่ามี block `functions` ชี้ `src/main.ts` (Vercel รับเฉพาะ `api/`)      | ใช้ `vercel.json` ล่าสุด (มี `functions["api/index.mjs"]`) แล้ว Redeploy                               |
+| Runtime `ERR_REQUIRE_ESM: require() of ES Module .../@nestjs/common/...`                                             | ใช้ NestJS preset ซึ่งสร้าง wrapper แบบ CJS แต่โปรเจกต์เป็น ESM (NestJS 12 เป็น ESM-only) | ใช้โค้ดล่าสุด (handler ESM `api/index.mjs` + ไม่มี `framework: "nestjs"` ใน `vercel.json`) แล้ว Redeploy |
+| Build error `Vercel builds must use a hosted database`                                                               | ตอน build ยังใช้ `DATABASE_URL=file:…`                                              | ตั้ง `DATABASE_URL=libsql://…` + `DATABASE_AUTH_TOKEN` ให้ scope Production/Preview                  |
+| Build error `URL_INVALID` / ต่อ Turso ไม่ได้                                                                            | token ผิด/หมดอายุ หรือ URL พิมพ์ผิด                                                     | สร้าง token ใหม่ (`turso db tokens create …`) แล้ว Redeploy                                          |
+| 500 / `FUNCTION_INVOCATION_FAILED`                                                                                   | env ไม่ครบ หรือต่อฐานข้อมูลไม่ได้                                                        | ดู **Runtime Logs** แล้วเช็ก env กับ Turso token                                                      |
+| `Invalid environment variables: DATABASE_URL`                                                                        | ยังใช้ `file:…` บน Vercel                                                           | เปลี่ยนเป็น `libsql://…` + token                                                                     |
+| `Invalid environment variables: JWT_SECRET`                                                                          | secret สั้นกว่า 32 bytes                                                             | สุ่มใหม่                                                                                             |
+| ล็อกอิน `admin@example.com` ไม่ได้                                                                                       | build ไม่ได้ seed (env ไม่ครบตอน build)                                              | ดู Build log ว่ามี `Created admin …` / `Seed complete.` หรือรัน `node dist/db/seed.js` จากเครื่องชี้ Turso |
+| แก้ env แล้วค่าไม่เปลี่ยน                                                                                                  | deployment เก่ายังใช้ค่าเดิม                                                           | กด Redeploy หลังแก้ env                                                                             |
 
 ### 3.3 Fly.io
 
@@ -395,14 +394,14 @@ npx @usebruno/cli run -r --env prod
 
 ## 5. ปัญหาที่เจอบ่อย
 
-| อาการ | สาเหตุ/แก้ |
-| --- | --- |
-| ข้อมูลหายทุกครั้งที่ deploy | ไม่มี disk/volume หรือใช้ free plan ที่ disk เป็นของชั่วคราว → ผูก disk ที่ `/app/data` หรือย้ายไป Turso |
-| deploy แล้ว 502 / connection refused | แอปไม่ได้ฟัง `PORT` ที่ platform ให้ — อย่า hardcode 3000 ใน platform ที่ส่ง `PORT` มา (Docker ภายในยังใช้ 3000) |
-| `/health` ไม่ผ่าน แต่เว็บเปิดได้ | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` — image นี้มี `docker-entrypoint.sh` ที่ chown `/app/data` แล้วลดสิทธิ์เป็น user `node` ให้เอง ถ้าแก้ Dockerfile เองอย่าลบ entrypoint |
-| เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.5 |
-| เปิด URL แล้ว `Not Found` | service ยัง deploy ไม่สำเร็จ หรือ free instance ถูก suspend → ดู Events/Logs แล้ว redeploy |
-| ต้องรัน migration เองไหม | ไม่ต้อง — รันอัตโนมัติตอนบูต (Render/Fly/VPS/Docker) หรือตอน build บน Vercel (`vercel-build` ซึ่ง migrate + seed ให้) |
-| ล็อกอินเก่าใช้ไม่ได้หลัง deploy | `JWT_SECRET` เปลี่ยน (ปกติ) — ผู้ใช้ล็อกอินใหม่ หรือคง secret เดิมไว้ |
-| โดน 429 บ่อย | rate limit 240/นาที/IP และ sign-in 10/นาที — เช็กว่าอยู่หลัง proxy ที่ส่ง `X-Forwarded-For` จริง |
-| หน้าเว็บโหลดแต่สไตล์/สคริปต์หาย | static ต้องถูกคัดลอกเข้า image (`public/`) — Dockerfile จัดการให้แล้ว ถ้า deploy แบบอื่นให้รัน `npm run build` แล้วรันจากโฟลเดอร์โปรเจกต์ |
+| อาการ                                    | สาเหตุ/แก้                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ข้อมูลหายทุกครั้งที่ deploy                     | ไม่มี disk/volume หรือใช้ free plan ที่ disk เป็นของชั่วคราว → ผูก disk ที่ `/app/data` หรือย้ายไป Turso                                                        |
+| deploy แล้ว 502 / connection refused      | แอปไม่ได้ฟัง `PORT` ที่ platform ให้ — อย่า hardcode 3000 ใน platform ที่ส่ง `PORT` มา (Docker ภายในยังใช้ 3000)                                              |
+| `/health` ไม่ผ่าน แต่เว็บเปิดได้               | ตรวจสิทธิ์เขียนโฟลเดอร์ `data` — image นี้มี `docker-entrypoint.sh` ที่ chown `/app/data` แล้วลดสิทธิ์เป็น user `node` ให้เอง ถ้าแก้ Dockerfile เองอย่าลบ entrypoint |
+| เปิดเว็บได้แต่ล็อกอิน `admin@example.com` ไม่ได้ | ยังไม่ได้ seed (hook อาจไม่ทำงานบน plan ฟรี) → รัน `node dist/db/seed.js` ใน Render Shell (plan เสียเงิน) หรือรันจากเครื่องชี้ไป Turso ตามหัวข้อ 3.5              |
+| เปิด URL แล้ว `Not Found`                  | service ยัง deploy ไม่สำเร็จ หรือ free instance ถูก suspend → ดู Events/Logs แล้ว redeploy                                                               |
+| ต้องรัน migration เองไหม                   | ไม่ต้อง — รันอัตโนมัติตอนบูต (Render/Fly/VPS/Docker) หรือตอน build บน Vercel (`vercel-build` ซึ่ง migrate + seed ให้)                                        |
+| ล็อกอินเก่าใช้ไม่ได้หลัง deploy                 | `JWT_SECRET` เปลี่ยน (ปกติ) — ผู้ใช้ล็อกอินใหม่ หรือคง secret เดิมไว้                                                                                         |
+| โดน 429 บ่อย                              | rate limit 240/นาที/IP และ sign-in 10/นาที — เช็กว่าอยู่หลัง proxy ที่ส่ง `X-Forwarded-For` จริง                                                             |
+| หน้าเว็บโหลดแต่สไตล์/สคริปต์หาย                | static ต้องถูกคัดลอกเข้า image (`public/`) — Dockerfile จัดการให้แล้ว ถ้า deploy แบบอื่นให้รัน `npm run build` แล้วรันจากโฟลเดอร์โปรเจกต์                         |
