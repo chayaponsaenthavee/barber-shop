@@ -1,7 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Controller, Get, Header, InternalServerErrorException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Header,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
+
+const INDEX_CANDIDATES = [
+  resolve(process.cwd(), 'public', 'index.html'),
+  resolve(import.meta.dirname, '../public/index.html'),
+];
 
 @Controller('api')
 export class AppController {
@@ -24,12 +34,14 @@ export class WebController {
   @Get()
   @Header('Content-Type', 'text/html; charset=utf-8')
   async getIndex(): Promise<string> {
-    try {
-      const indexPath = resolve(process.cwd(), 'public', 'index.html');
-      return await readFile(indexPath, 'utf8');
-    } catch (error) {
-      console.error('Failed to read public/index.html:', error);
-      throw new InternalServerErrorException('Unable to load UI page');
+    for (const indexPath of INDEX_CANDIDATES) {
+      try {
+        return await readFile(indexPath, 'utf8');
+      } catch {
+        // Try the next candidate (process.cwd() differs between local/Vercel).
+      }
     }
+    console.error('Failed to read public/index.html from:', INDEX_CANDIDATES);
+    throw new InternalServerErrorException('Unable to load UI page');
   }
 }
