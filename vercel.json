@@ -4,13 +4,13 @@
   "outputDirectory": null,
   "functions": {
     "api/index.mjs": {
-      "includeFiles": "{dist,public}/**",
+      "includeFiles": "dist/**",
       "maxDuration": 30
     }
   },
   "rewrites": [
     {
-      "source": "/((?!.*\\.).*)",
+      "source": "/([^.]*)",
       "destination": "/api/index"
     }
   ],

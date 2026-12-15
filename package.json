@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "cm-nest-demo",
   "version": "0.0.1",
   "description": "",
@@ -10,7 +10,7 @@
     "build": "nest build",
     "db:generate": "drizzle-kit generate",
     "db:seed": "npm run build && node --env-file=.env dist/db/seed.js",
-    "vercel-build": "npm run build && node dist/db/seed.js",
+    "vercel-build": "npm run build && node -e \"require('node:fs').cpSync('public','dist/public',{recursive:true})\" && node dist/db/seed.js",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
