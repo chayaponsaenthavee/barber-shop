@@ -10,7 +10,7 @@
   },
   "rewrites": [
     {
-      "source": "/([^.]*)",
+      "source": "/(api(?:/.*)?|auth(?:/.*)?|bookings(?:/.*)?|services(?:/.*)?|resources(?:/.*)?|admin(?:/.*)?|health(?:/.*)?)",
       "destination": "/api/index"
     }
   ],
